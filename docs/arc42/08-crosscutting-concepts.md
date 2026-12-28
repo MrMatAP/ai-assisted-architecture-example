@@ -163,8 +163,9 @@ name).
 ### Audit log
 
 Every card look-up goes to the application log. Every reading-history look-up goes to the audit log with librarian,
-card number and time, never which loans were viewed, so the audit log does not become a second reading history. Only
-the privacy expert and the Head of library operations read the audit log, and each read is itself audited.
+branch, card number and time, never which loans were viewed, so the audit log does not become a second reading
+history. Only the privacy expert and the Head of library operations read the audit log, and each read is itself
+audited.
 
 > **Learn more**
 > [ADR-6: Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md)
