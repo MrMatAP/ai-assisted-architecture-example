@@ -21,4 +21,4 @@ covers people and schools alike.
 
 ---
 
-*Architecture v1.0.3. Generated from the sources; do not edit.*
+*Architecture v1.0.4. Generated from the sources; do not edit.*
