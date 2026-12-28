@@ -1,0 +1,22 @@
+# managed by aia-bootstrap: calls the methodology's reusable workflow; /aia:bootstrap and /aia:version-bump update it.
+name: aia-pr
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
+
+concurrency:
+  group: aia-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: write
+
+jobs:
+  aia:
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-pr.yml@dba6a4ba4dda547be15434e1599559b75b1871ce # v0.1.38
+    secrets:
+      anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
