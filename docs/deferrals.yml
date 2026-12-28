@@ -3,13 +3,13 @@
   reason: ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4.
 - finding: AIA-E006 ADR-6 lending
   issue: 4
-  reason: ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4.
+  reason: "ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4."
 - finding: AIA-E006 ADR-6 city-payment-service
   issue: 4
-  reason: ADR-6 only relies on charges staying traceable by loan id in city-payment-service; the external system is introduced by the decision on #4.
+  reason: "ADR-6 only relies on charges staying traceable by loan id in city-payment-service; the external system is introduced by the decision on #4."
 - finding: AIA-E006 ADR-6 catalogue
   issue: 5
-  reason: ADR-6 only sets the 30-day retention of catalogue's application logs; catalogue itself is introduced by the decision on #5 (pull request #11).
+  reason: "ADR-6 only sets the 30-day retention of catalogue's application logs; catalogue itself is introduced by the decision on #5 (pull request #11)."
 - finding: AIA-E006 ADR-6 patron-portal
   issue: 7
-  reason: ADR-6 changes what patron-portal shows and the opt-in reading history it keeps; patron-portal itself is introduced by the decision on #7.
+  reason: "ADR-6 changes what patron-portal shows and the opt-in reading history it keeps; patron-portal itself is introduced by the decision on #7."
