@@ -1,0 +1,29 @@
+# managed by aia-bootstrap: regenerated when the roster or the model changes
+name: Architecture question
+description: A question or proposal for the architecture; it becomes a decision through grilling.
+labels: [ needs-triage ]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What needs deciding, and why now?
+    validations:
+      required: true
+  - type: dropdown
+    id: discipline
+    attributes:
+      label: Discipline
+      description: The discipline most concerned, if any; its experts are consulted.
+      options:
+        - "none"
+        - "operations"
+        - "privacy"
+  - type: dropdown
+    id: element
+    attributes:
+      label: Component or flow
+      description: The part of the architecture it concerns. Pick "new" to propose one.
+      multiple: true
+      options:
+        - "new (propose a label)"

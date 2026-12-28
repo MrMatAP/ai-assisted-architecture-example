@@ -1,0 +1,6 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "unique-id": "library-lending",
+  "name": "Library lending",
+  "description": "An invented example of a city library's lending system: patrons borrow books through a portal backed by catalogue, membership and lending services, with fee payments, reminders and sign-in through the city's identity provider."
+}

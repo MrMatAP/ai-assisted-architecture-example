@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "methodology": "0.1.38",
+  "brand": "docs/brand",
+  "roles": {
+    "lead_architect": "MrMatAP",
+    "disciplines": {
+      "privacy": [
+        "MrMatAP"
+      ],
+      "operations": []
+    }
+  },
+  "runtime_defaults": {
+    "ops_team": "Library operations",
+    "ops_head": "Head of library operations",
+    "hotline": "+00 000 0000"
+  },
+  "build": {
+    "auto_merge": true
+  },
+  "review": {
+    "enforce": false
+  },
+  "labels": {
+    "proposed_stale_days": 5
+  },
+  "verify": {
+    "ai_advice_in_ci": false
+  },
+  "feedback": {
+    "repository": "MrMatAP/ai-assisted-architecture"
+  }
+}
