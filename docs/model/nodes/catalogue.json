@@ -1,0 +1,6 @@
+{
+  "unique-id": "catalogue",
+  "node-type": "system",
+  "name": "Catalogue",
+  "description": "Owns titles, copies and copy states and is their single source of truth; imports titles nightly from the regional union catalogue."
+}
