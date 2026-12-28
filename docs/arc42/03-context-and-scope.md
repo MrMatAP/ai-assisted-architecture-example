@@ -29,12 +29,14 @@ import would overwrite such an edit anyway. The union catalogue holds no copies.
 Librarians maintain the library's own holdings. They add and change copies, mark them as in repair, lost or withdrawn,
 and put them back on shelf. When an item such as a donation or a local pamphlet is missing from the union catalogue,
 a librarian creates a *local title* for it so that it can still be lent. Patrons look for titles and see which branches
-hold a copy of a title on the shelf.
+hold a copy of a title on the shelf. Librarians and patrons are not yet part of the model, so they do not appear in the
+generated context diagram.
 
 ## Scope
 
-- **Inside Library lending:** copies with their barcodes, home branches, shelf marks and states, and local titles, which
-  exist only here; and imported titles, held read-only and replaced only by the nightly import
+- **Inside Library lending:** copies with their barcodes, home branches, shelf marks (where a copy stands on the
+  shelves) and states, and local titles, which exist only here; and imported titles, held read-only and replaced only
+  by the nightly import
 - **Outside Library lending:** maintaining and correcting the bibliographic records of titles, which happens in the
   regional union catalogue
 

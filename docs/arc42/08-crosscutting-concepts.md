@@ -27,9 +27,9 @@ calling `catalogue` at checkout and return. No other component has a write path.
 A copy is in one of five states: *on shelf*, *on loan*, *in repair*, *lost* or *withdrawn*. *Withdrawn* is terminal.
 Each change of state has exactly one kind of writer:
 
-| **Writer** | **Sets**                                                                  |
-| :--------- | :------------------------------------------------------------------------ |
-| `lending`  | *On loan* at checkout, and *on shelf* again at return                      |
+| **Writer** | **Sets**                                                                       |
+| :--------- | :----------------------------------------------------------------------------- |
+| `lending`  | *On loan* at checkout, and *on shelf* again at return                          |
 | Librarian  | *In repair*, *lost* and *withdrawn*, and *on shelf* again after repair or loss |
 
 Any change not in this table is rejected. With one writer per transition, every transition can be tested, and the

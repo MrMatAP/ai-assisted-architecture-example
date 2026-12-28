@@ -10,9 +10,9 @@ verified. Flow budgets are generated from the flow specifications.
 
 ### A checkout at the desk feels instant
 
-A librarian scans a copy's barcode at the desk during a busy hour. Checkout calls `membership`, a component still to be
-decided, and `catalogue` one after the other, so each call has to be fast for the desk to feel instant. `catalogue`
-answers a copy lookup by barcode within 200 ms at the 95th percentile, even at peak load.
+A librarian scans a copy's barcode at the desk during a busy hour. Checkout calls `membership`, which is not yet part
+of the model, and `catalogue` one after the other, so each call has to be fast for the desk to feel instant.
+`catalogue` answers a copy lookup by barcode within 200 ms at the 95th percentile, even at peak load.
 
 ### The catalogue carries the whole collection at peak load
 
@@ -33,7 +33,7 @@ when they hold in a load test at twice the peak.
 
 The import from the regional union catalogue stops halfway through a night's run. Because each run applies completely
 or not at all, the titles from the previous successful import stay in place, and checkouts and returns go on as normal.
-It is met when a failed import never blocks a checkout or a return.
+The scenario is met when a failed import never blocks a checkout or a return.
 
 ### The union catalogue goes quiet or changes a lot at once
 
@@ -46,8 +46,8 @@ The union catalogue is outside our control. An alert reaches Library operations 
 
 A copy is missing from the shelf, and a librarian or operations wants to know what happened to it. Every copy state
 change is logged with barcode, cause and actor, without patron data, and every state change that `lending` requests is
-traced. It is met when the state history of any copy can be reconstructed from the logs alone, within the log
-retention period.
+traced. The scenario is met when the state history of any copy can be reconstructed from the logs alone, within the
+log retention period.
 
 `catalogue` also reports these metrics:
 

@@ -12,18 +12,17 @@ from the model. This page gives the reasoning behind them.
 
 ### Why one building block owns copy state
 
-When a patron checks out a copy at the desk, the copy is no longer on the shelf, and the desk and the portal must
-agree that it is no longer available. If both the lending side and the catalogue could write a copy's state, the desk and the portal could disagree
-about whether the copy is available, and nobody could test or reconcile the two writers.
-
-So `catalogue` is the only owner. `lending` changes a copy's state only by calling `catalogue` at checkout and at
-return. Letting `lending` own the copy state was considered and rejected for the reason above.
+`catalogue` is the only writer of a copy's state; `lending` changes it only by calling `catalogue` at checkout and at
+return. If both `lending` and `catalogue` could write a copy's state, the desk and the portal could disagree about
+whether a copy is available. [One owner for copy state](08-crosscutting-concepts.md#one-owner-for-copy-state) gives
+the full reasoning.
 
 ### Responsibilities
 
 - Import titles nightly from the regional union catalogue, all-or-nothing per run
 - Keep local titles and replace each one by the union record when that appears, keeping its copies
-- Let librarians add, change and withdraw copies: barcode, home branch, shelf mark and state
+- Let librarians add, change and withdraw copies: barcode, home branch, shelf mark (where the copy stands on the
+  shelves) and state
 - Accept state changes from `lending` at checkout and return, and from librarians
 - Look up a copy by its barcode, and show patrons which branches hold a copy of a title on the shelf
 - Log every copy state change and report metrics on copies and imports

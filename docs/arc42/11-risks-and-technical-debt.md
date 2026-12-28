@@ -8,11 +8,12 @@ carry, what already limits them, and what is still open. Open deferrals, when th
 
 ## Copies exist only in the catalogue
 
-The library's copies, with their barcodes, home branches, shelf marks and states, exist only in `catalogue`. The
-regional union catalogue holds titles but no copies, so losing `catalogue`'s data cannot be repaired by a fresh import.
-`catalogue` needs backups of its own.
+The library's copies, with their barcodes, home branches, shelf marks (where a copy stands on the shelves) and states,
+exist only in `catalogue`. The regional union catalogue holds titles but no copies, so losing `catalogue`'s data cannot
+be repaired by a fresh import. `catalogue` needs backups of its own.
 
-**Open:** no decision yet sets how often `catalogue` is backed up or how quickly it must be restored.
+**Open:** no decision yet sets how often `catalogue` is backed up or how quickly it must be restored. Backups with
+regular restore tests are proposed in issue #6, which is still open.
 
 ## The regional union catalogue is outside our control
 
@@ -35,7 +36,8 @@ flagged titles.
 The state history of a copy is reconstructed from logs. Where log retention is shorter than a copy's life, the older
 history comes from `catalogue`'s own records instead.
 
-**Open:** the log retention period and what `catalogue` keeps as its own state history are not yet decided.
+**Open:** the log retention period and what `catalogue` keeps as its own state history are not yet decided. A log
+retention period is proposed in issue #6, which is still open.
 
 ## Returns at another branch are undecided
 
