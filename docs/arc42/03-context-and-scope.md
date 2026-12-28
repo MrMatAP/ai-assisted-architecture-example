@@ -32,7 +32,7 @@ city only through the next nightly file.
 
 | **Exchange** | **When** | **What `membership` Keeps** |
 | --- | --- | --- |
-| Residency query | Sign-up and renewal of a resident card | The result and its date, nothing else from the register |
+| Residency query | Sign-up and renewal of a resident card, and a child card's 16th birthday | The result and its date, nothing else from the register |
 | Move-out file | Every night | For a holder of an active resident card only, "left the register on <date>"; the file itself is deleted within 7 days |
 
 What `membership` does with these data, and why it keeps so little, is explained in
@@ -49,9 +49,9 @@ receives alerts when register checks keep failing or the move-out file is late; 
 
 `membership` decides who may borrow: it owns the kinds of library card, their states and the eligibility rules. It
 applies the same rules at the desk and in the portal. `lending`, the part of the lending system that handles loans,
-asks it whether a patron may borrow now; how `lending` records loans is not yet decided.
+asks it whether a patron may borrow now.
 
-Not covered by this decision:
+Not yet decided:
 
 - What `lending` does when `membership` is unreachable, and the loan limits per card kind (issue #4)
 - What is kept of a closed card and of a guardian link, and how manual suspension reasons are recorded (issue #6)

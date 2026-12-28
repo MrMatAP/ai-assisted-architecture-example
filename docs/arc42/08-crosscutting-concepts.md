@@ -40,7 +40,7 @@ Eight days after any run, no record of a non-patron from the file remains anywhe
 ### How long records are kept
 
 A card shows at most one register result or commuter proof. Each record is kept only until the next renewal replaces
-it or the card closes. What is kept of a closed card and of a guardian link is decided in issue #6.
+it or the card closes. What is kept of a closed card and of a guardian link will be decided in issue #6.
 
 ## Logging and observability without personal data
 

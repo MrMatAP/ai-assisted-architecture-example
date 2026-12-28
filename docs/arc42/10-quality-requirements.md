@@ -55,7 +55,6 @@ open. Staffed hours are 07:00–19:00 on opening days.
 
 - **Scenario:** The move-out file is more than 36 hours old
 - **Response:** An alert reaches Library operations, picked up at the morning check if it fires outside staffed hours
-- **Measure:** A stale move-out file is noticed no later than the next morning check
 - **Why:** Library operations has no night on-call, so the alert waits for the morning unless the desk is open
 
 #### Failing register checks

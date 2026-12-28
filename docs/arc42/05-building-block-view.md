@@ -31,9 +31,10 @@ today's card rules and the school-leaving age.
 
 A card is active, suspended, expired or closed. `membership` moves it between states on these facts:
 
-- **Validity.** A card is valid for 2 years. At renewal, residents are checked against the register again and
-  commuters show fresh proof. During a register outage the desk issues provisional resident cards valid for 30 days;
-  see [Context and scope](03-context-and-scope.md#when-the-register-is-unavailable).
+- **Validity.** A card is valid for 2 years, which halves the desk visits of today's yearly renewal. At renewal,
+  residents are checked against the register again and commuters show fresh proof. During a register outage the desk
+  issues provisional resident cards valid for 30 days; see
+  [Context and scope](03-context-and-scope.md#when-the-register-is-unavailable).
 - **Suspension.** A card is suspended while any of its loans is more than 14 days overdue or while it is reported
   lost, and becomes active again on its own once the cause clears. A child card is also suspended while its guardian's
   card is suspended or closed. Librarians may suspend a card or lift a suspension by hand, with a recorded reason.
@@ -60,7 +61,7 @@ reads; see [Context and scope](03-context-and-scope.md#city-resident-register).
 
 ## Not yet decided
 
-The design of `lending` itself is left to later issues, as are these questions:
+These questions are left to later issues:
 
 - What `lending` does when `membership` is unreachable, and the loan limits per card kind (issue #4)
 - What is kept of a closed card and of a guardian link, and how manual suspension reasons are recorded (issue #6)
