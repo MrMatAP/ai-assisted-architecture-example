@@ -2,6 +2,9 @@
 
 <!-- Terms of Library lending, one per entry: **Term**: definition. -->
 
+**Adult card**: a resident or commuter card, the library cards held by patrons aged 16 or over in their own name. Only
+an active adult card lets its holder act as guardian, and a child card becomes one on the 16th birthday.
+
 **Guardian**: the adult patron who co-signs a child card and is liable for its loans. A child card is suspended while
 its guardian's card is suspended or closed, so liability is never without a holder.
 
