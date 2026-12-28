@@ -9,20 +9,21 @@ see a patron's reading history.
 ## Privacy and data retention
 
 `membership`, `lending`, `patron-portal` and their logs hold who our patrons are and what they read. The library keeps
-only what serves a purpose it can name, for as long as that purpose lasts, and erases the rest in nightly runs; operations
-only checks at the morning check that they succeeded (ADR-6). The morning check is Library operations' check at 07:00
-each morning.
+only what serves a purpose it can name, for as long as that purpose lasts, and erases the rest in nightly runs that need
+no desk or operations work; Library operations checks at the morning check, its check at 07:00 each morning, that they
+succeeded (ADR-6).
 
 ### Retention periods
 
 Take a book returned on 1 March. Until 31 March the loan still carries the card number, so a librarian can settle an
 "I returned that" question. On 31 March `lending` erases the card number, and the loan becomes an anonymised loan: it
 keeps only copy, branches, channel and the checkout and return month for statistics. A month, unlike an exact day,
-cannot point at one person in a small branch. If a charge on that loan is still open, the card number goes on the day the charge is paid or cancelled instead.
+cannot point at one person in a small branch. If a charge on that loan is still open, the card number goes on the day
+the charge is paid or cancelled instead.
 
 The same idea, a fixed period tied to a purpose, applies to all patron data:
 
-| **Data** | **Kept** | **ADR-6 point** |
+| **Data** | **Kept** | **ADR-6 Point** |
 |:--|:--|--:|
 | Returned loan with card number (reading history) | 30 days after return, or until its open charge is paid or cancelled | 1 |
 | Lost or presumed-lost loan with card number | 1 year after it became lost, whatever its charge state | 2 |
@@ -47,8 +48,9 @@ A few rules shape these periods:
   never offered on a child card or a guardian-linked account.
 - The tombstone takes its closure reason from a fixed list (patron's request, left the register, expired). The card
   number is never reissued, so a late dispute can still be matched to the card.
-- Closure reasons and suspension reasons come from fixed lists. A suspension note is never written to a log, so free
-  text about a patron does not outlive its purpose.
+- A manual suspension takes its reason from a fixed list (dispute, damaged card, suspected misuse, other), which stays
+  in the card's state history. Its optional note is erased when the suspension is lifted and never written to a log,
+  so free text about a patron does not outlive its purpose.
 
 Disputes older than the 30 days of application logs are explained from the retained records: the card's state history,
 the loan record and the charge by its loan id in `city-payment-service`. Where another decision promises that a case
@@ -65,9 +67,9 @@ its copies when their own period ends (point 12), and backups expire after 35 da
 
 The night runs in a fixed order:
 
-1. The overdue run.
-2. The erasure runs of `lending` and `membership`.
-3. The nightly backup, which starts once both erasure runs have finished, or at 05:00 at the latest.
+1. The overdue run
+2. The erasure runs of `lending` and `membership`
+3. The nightly backup, which starts once both erasure runs have finished, or at 05:00 at the latest
 
 A second run on the same night leaves every record and the journal unchanged, so a run can be repeated safely. A missed
 night is caught up by the next run without a manual step.
@@ -83,8 +85,9 @@ from a backup forced at 05:00 whose journal lacks that night's last erasures. A 
 due date and the backups at most 35 days later, when the last backup holding it expires. The journal replay and the
 runs make a restore take up to 15 minutes longer.
 
-The move-out file is the nightly list from `city-resident-register` of residents who moved out; it is kept out of
-backups so that the 7-day deletion promised by #3 holds in backups too. It lands in a staging area excluded from the
+The move-out file is the nightly list from `city-resident-register` of residents who moved out. Residents in the file
+who are not patrons must be deleted within 7 days (ADR-3); keeping the file out of backups means no backup ever holds
+them. It lands in a staging area excluded from the
 backup, and only the result of the matching ("left the register on <date>") enters the backed-up card records. A file
 lost before matching is requested again from the register.
 

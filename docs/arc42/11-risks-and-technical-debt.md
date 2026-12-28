@@ -15,10 +15,10 @@ first seen at the morning check, Library operations' check at 07:00.
 What keeps it in check (ADR-6, point 24):
 
 1. An alert reaches Library operations when an erasure run fails or has not finished by 06:00, or when a record is past
-   its erasure date.
-2. At 1 day past, the morning check re-runs the job and opens an operations ticket.
-3. At 3 days past, or after two failed runs in a row, Library operations tells the privacy expert the same day.
-4. The privacy expert decides whether it is a breach.
+   its erasure date
+2. At 1 day past, the morning check re-runs the job and opens an operations ticket
+3. At 3 days past, or after two failed runs in a row, Library operations tells the privacy expert the same day
+4. The privacy expert decides whether it is a breach
 
 A late erasure counts as a possible breach, but one night late is not an emergency.
 
