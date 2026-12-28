@@ -2,8 +2,8 @@
 
 # Quality requirements
 
-This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know the
-quality targets `membership` must meet and how each is shown to hold.
+This page is for library staff, engineers, testers and the city's privacy and operations people. After reading it, you
+know the quality targets `membership` and `lending` must meet and how each is shown to hold.
 
 ## Overview
 
@@ -14,6 +14,11 @@ quality targets `membership` must meet and how each is shown to hold.
 | Observability | Every state change logged with its cause | Each state change is traced to its cause from logs alone |
 | Alerting | Alert on a move-out file over 36 hours old or 15 minutes of register failures | No new resident is turned away by a register outage |
 | Capacity | 20 checks per second, 95% within 300 milliseconds (ms), 99.5% available | Targets hold in a load test at twice the peak |
+| Restorability | No restore brings erased data back | Each quarterly restore test ends with no erased record in the restored copy |
+| Erasure health | Last night's erasure runs judged from metrics alone | The morning check tells from metrics alone whether the runs succeeded |
+| Late erasure | Caught at the morning check, escalated at 3 days | A test record past its date is erased within 3 days |
+| Erasure capacity | 15,000 erasures within 15 minutes | A three-night backlog of 45,000 finishes within 15 minutes |
+| Desk access | Reading history only with the patron present | An idle or unconfirmed session shows no returned loan |
 
 ## Quality scenarios
 
@@ -43,7 +48,8 @@ quality targets `membership` must meet and how each is shown to hold.
 - **Response:** `membership` has logged every state change with cause, actor and card number but no other personal
   data, emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out
   file, and traces every eligibility check
-- **Measure:** Each state change can be traced to its cause from logs alone
+- **Measure:** Each state change can be traced to its cause from logs alone, within the 30 days application logs are
+  kept (ADR-6, point 13)
 - **Why:** Operations needs to explain any block a patron disputes
 
 ### Alerting without night on-call
@@ -78,8 +84,70 @@ open. Staffed hours are 07:00–19:00 on opening days.
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > also listed in the [membership component specification](../specs/components/membership.md).
 
+## Privacy and data retention
+
+These scenarios test the retention rules described in
+[Crosscutting concepts: Privacy and data retention](08-crosscutting-concepts.md#privacy-and-data-retention). They come
+from ADR-6, points 22 to 26. The morning check is Library operations' check at 07:00 each morning.
+
+### Restores never bring erased data back
+
+- **Scenario:** A backup is restored
+- **Response:** The erasure journal is replayed, then both erasure runs follow at once
+- **Measure:** A quarterly restore test runs this whole procedure, and each test ends with the journal replayed, both
+  runs finished and no erased record back in the restored copy (ADR-6, point 22)
+- **Why:** A backup never restored is a hope, not a backup
+
+### Erasure health is visible from metrics alone
+
+- **Scenario:** The nightly erasure runs of `lending` and `membership` finish, fail or overrun
+- **Response:** Each run writes one log line with run id, start and end time and counts per rule, with no card numbers.
+  It emits metrics for records erased per rule, records past their erasure date and not yet erased, the age of the
+  oldest such record, run duration, when the last successful run finished and when the journal was last replayed.
+- **Measure:** The morning check can tell from metrics alone whether last night's runs succeeded (ADR-6, point 23)
+- **Why:** Operations must see erasure health without opening logs
+
+### Late erasures are caught and escalated
+
+- **Scenario:** An erasure run fails or has not finished by 06:00, the nightly backup starts at 05:00 while a run is
+  still going, or a record is past its erasure date
+- **Response:** An alert reaches Library operations and is picked up at the morning check, then escalated as described
+  in [Risks and technical debt](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach)
+- **Measure:** All of the following hold (ADR-6, point 24):
+  - A test record past its date is erased within 3 days
+  - A second run on the same night leaves every record and the erasure journal unchanged
+  - A backup forced at 05:00 while a test erasure run is still going raises the alert
+  - A test record held 3 days past its date produces a notice to the privacy expert the same day
+- **Why:** A late erasure may be a privacy breach, but one night late is not an emergency
+
+### Erasure runs fit before the backup
+
+- **Scenario:** An erasure run meets about 4,000 erasures on a normal night, or a backlog after a missed night
+- **Response:** The run handles up to 15,000 erasures within 15 minutes and catches a missed night up without a manual
+  step. The morning check is warned when a run takes more than 10 minutes.
+- **Measure:** A load test over a three-night backlog of 45,000 erasures finishes within 15 minutes, repeated whenever
+  an erasure rule changes (ADR-6, point 25)
+- **Why:** The runs must fit before the backup
+
+### Reading history stays at the desk with the patron
+
+- **Scenario:** A desk session is left idle, a hotline or desk session has no recorded "patron present", or a patron
+  asks the desk for their data
+- **Response:** The session shows no returned loan, and the desk answers the request
+- **Measure:** A desk session left idle for 5 minutes, and any hotline or desk session without a recorded "patron
+  present", shows no returned loan, and a test access request at the desk is answered completely within 30 days
+  (ADR-6, point 26)
+- **Why:** The patron at the desk is the consent, and an idle screen must not show the history to the next person
+
+> **Learn more**
+> [ADR-6: Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md)
+> states each requirement with the reason behind it.
+
 ## Related pages
 
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for the privacy and logging rules behind these scenarios
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for the privacy, retention and logging rules behind these
+  scenarios
 - See [Building block view](05-building-block-view.md) for why every loan waits on `membership`
 - See [Context and scope](03-context-and-scope.md) for the city resident register
+- See [Risks and technical debt](11-risks-and-technical-debt.md) for the escalation path and the risks these scenarios
+  watch
