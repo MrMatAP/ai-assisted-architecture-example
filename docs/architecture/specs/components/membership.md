@@ -22,6 +22,8 @@ decides eligibility itself.
   books. *From:* #3
 - As a patron who moved out of the city but still works there, I want to turn my resident card into a commuter card,
   so that I keep borrowing without a new sign-up. *From:* #3
+- As an operations engineer, I want erasure runs I can re-run safely and see on a dashboard, so that late erasures and
+  backups that did not wait for them are caught at the morning check. *From:* #6
 
 ## Requirements
 
@@ -45,6 +47,28 @@ decides eligibility itself.
 5. `membership` serves about 60,000 cards and peaks of 20 eligibility checks per second at 99.5% availability during
    opening hours, answering at the 95th percentile within 300 ms. Success when these hold in a load test at twice the
    peak. *From:* ADR-3
+6. `membership` runs one nightly erasure run, after the overdue run and before the nightly backup, that erases what
+   fell due under ADR-6 points 4 to 8 and 10 (closed-card data, state history, register-check result and commuter
+   proof, guardian and card links, guardian-linked accounts, suspension notes), writes each erasure to the erasure
+   journal and removes journal entries older than 35 days. Its application logs are kept 30 days, so requirement 3
+   holds within that time. Success when a test record past its date is erased within 3 days and a second run on the
+   same night leaves every record and the journal unchanged. *From:* ADR-6
+7. After every restore the erasure journal is replayed and the erasure run follows at once, before the desk tooling
+   reopens. Success when each quarterly restore test, running this whole procedure, ends with the journal replayed,
+   the run finished and no erased record back in the restored copy. *From:* ADR-6
+8. The erasure run writes one log line with run id, start and end time and counts per rule, no card numbers, and emits
+   metrics for records erased per rule, records past their erasure date and not yet erased, the age of the oldest such
+   record, run duration, when the last successful run finished and when the journal was last replayed. Success when
+   the morning check can tell from metrics alone whether last night's run succeeded. *From:* ADR-6
+9. An alert reaches Library operations when the erasure run fails or has not finished by 06:00, when the nightly
+   backup starts at 05:00 while it is still going, or when a record is past its erasure date; at 3 days past or after
+   two failed runs in a row Library operations tells the privacy expert the same day. Success when a backup forced at
+   05:00 while a test run is still going raises the alert, and a test record held 3 days past its date produces a
+   notice to the privacy expert the same day. *From:* ADR-6
+10. The erasure run handles about 4,000 erasures a night and up to 15,000 within 15 minutes, catches a missed night up
+    without a manual step, and warns the morning check when it takes more than 10 minutes. Success when a load test
+    over a three-night backlog of 45,000 finishes within 15 minutes, repeated whenever an erasure rule changes.
+    *From:* ADR-6
 
 ## Flows
 
@@ -68,6 +92,7 @@ decides eligibility itself.
 ## Decisions
 
 - [ADR-3](../../../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md): Library cards of four kinds, owned by membership, decide who may borrow
+- [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
 
 ## Owners
 
@@ -82,4 +107,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.0.4. Generated from the sources; do not edit.*
+*Architecture v1.0.5. Generated from the sources; do not edit.*
