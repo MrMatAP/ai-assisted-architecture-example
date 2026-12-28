@@ -1,0 +1,6 @@
+{
+  "unique-id": "city-resident-register",
+  "node-type": "system",
+  "name": "City resident register",
+  "description": "The city's authoritative register of residents, outside the library's control. Answers residency queries and publishes a nightly file of residents who moved out of the city."
+}

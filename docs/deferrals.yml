@@ -1,0 +1,3 @@
+- finding: AIA-E006 ADR-3 lending
+  issue: 4
+  reason: ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4.
