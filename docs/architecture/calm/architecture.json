@@ -1,0 +1,63 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "unique-id": "library-lending",
+  "name": "Library lending",
+  "description": "An invented example of a city library's lending system: patrons borrow books through a portal backed by catalogue, membership and lending services, with fee payments, reminders and sign-in through the city's identity provider.",
+  "nodes": [
+    {
+      "unique-id": "city-resident-register",
+      "node-type": "system",
+      "name": "City resident register",
+      "description": "The city's authoritative register of residents, outside the library's control. Answers residency queries and publishes a nightly file of residents who moved out of the city."
+    },
+    {
+      "unique-id": "librarian",
+      "node-type": "actor",
+      "name": "Librarian",
+      "description": "Library staff at the desk. Issues library cards, checks commuter proof and suspends cards or lifts suspensions by hand with a recorded reason."
+    },
+    {
+      "unique-id": "membership",
+      "node-type": "system",
+      "name": "Membership",
+      "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file."
+    },
+    {
+      "unique-id": "patron",
+      "node-type": "actor",
+      "name": "Patron",
+      "description": "A person or institution holding a valid library card. Borrowing rights attach to the card, so one actor covers residents, commuters, children and schools."
+    }
+  ],
+  "adrs": [
+    "docs/adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md"
+  ],
+  "relationships": [
+    {
+      "unique-id": "librarian-interacts-with-membership",
+      "relationship-type": {
+        "interacts": {
+          "actor": "librarian",
+          "nodes": [
+            "membership"
+          ]
+        }
+      },
+      "description": "At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand."
+    },
+    {
+      "unique-id": "membership-uses-city-resident-register",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "membership"
+          },
+          "destination": {
+            "node": "city-resident-register"
+          }
+        }
+      },
+      "description": "Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file."
+    }
+  ]
+}
