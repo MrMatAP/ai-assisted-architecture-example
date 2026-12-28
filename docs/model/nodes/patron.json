@@ -1,0 +1,6 @@
+{
+  "unique-id": "patron",
+  "node-type": "actor",
+  "name": "Patron",
+  "description": "A person or institution holding a valid library card. Borrowing rights attach to the card, so one actor covers residents, commuters, children and schools."
+}
