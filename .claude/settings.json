@@ -4,7 +4,7 @@
       "source": {
         "source": "github",
         "repo": "MrMatAP/ai-assisted-architecture",
-        "ref": "v0.1.38",
+        "ref": "v0.1.40",
         "sparsePaths": [
           ".claude-plugin",
           "plugins"
