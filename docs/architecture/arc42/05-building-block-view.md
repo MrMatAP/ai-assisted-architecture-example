@@ -91,4 +91,4 @@ These questions are left to later issues:
 
 ---
 
-*Architecture v1.0.4. Generated from the sources; do not edit.*
+*Architecture v1.0.5. Generated from the sources; do not edit.*
