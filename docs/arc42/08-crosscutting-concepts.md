@@ -96,7 +96,7 @@ overwrite a local edit.
 An import never deletes a copy. When an import drops or merges a title that has copies, the copies stay attached and
 the title is flagged for a librarian. A deletion that cascades from an external feed would break the loans in
 `lending` that refer to those copies. Loans and their links to patrons live only in `lending`; `catalogue` holds no
-loan reference.
+loan reference or patron key.
 
 ### Local titles
 
@@ -113,23 +113,23 @@ from these logs. Where log retention is shorter than a copy's life, the older hi
 records.
 
 The logs, traces and metrics of `catalogue` carry no patron data: no card number, patron id, name or loan id. A trace
-of a checkout is where a card number would most easily slip in, as a span attribute or in baggage passed on from
-`lending`, so the rule covers traces as much as logs.
+of a checkout is where a card number would most easily slip in, as extra data attached to the trace or passed on from
+`lending` with the request, so the rule covers traces as much as logs.
 
 The actor is never the patron or their card:
 
-| **Change**                     | **Actor**                                     |
-| :----------------------------- | :-------------------------------------------- |
-| Checkout or return at the desk | `lending`, with the staff account at the desk |
-| Self-checkout in the portal    | `lending`                                     |
-| Repair, loss or withdrawal     | The librarian's staff account                 |
+| **Change**                                                     | **Actor**                                     |
+| :------------------------------------------------------------- | :-------------------------------------------- |
+| Checkout or return at the desk                                 | `lending`, with the staff account at the desk |
+| Self-checkout in the portal                                    | `lending`                                     |
+| Any change by a librarian (repair, loss, withdrawal, on shelf) | The librarian's staff account                 |
 
 A test checkout and return with a known card number shows the rule holds: afterwards, that card number and any patron
 id appear nowhere in `catalogue`'s logs, traces, metric labels or stored data.
 
-How long `catalogue` keeps its logs and its own state history is decided in
-[issue #6](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/6). Copy state changes with barcode and
-time could be joined with `lending`'s loans to rebuild what a patron read.
+How long `catalogue` keeps its logs and its own state history is still open in
+[issue #6](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/6). The period matters for privacy too,
+because copy state changes with barcode and time could be joined with `lending`'s loans to rebuild what a patron read.
 
 > **Learn more**
 > The decisions behind this page are architecture decision record (ADR) 3,
