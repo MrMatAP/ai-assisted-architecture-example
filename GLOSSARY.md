@@ -2,6 +2,9 @@
 
 <!-- Terms of Library lending, one per entry: **Term**: definition. -->
 
+**Adult card**: a resident or commuter card, the library cards held by patrons aged 16 or over in their own name. Only
+an active adult card lets its holder act as guardian, and a child card becomes one on the 16th birthday.
+
 **Anonymised loan**: a returned loan whose card number has been erased, kept for statistics with copy, branches,
 channel and the checkout and return month only. In a small branch, the copy, branch and exact day together can point
 at one person; a month cannot.
