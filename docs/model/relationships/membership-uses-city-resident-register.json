@@ -1,0 +1,14 @@
+{
+  "unique-id": "membership-uses-city-resident-register",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "membership"
+      },
+      "destination": {
+        "node": "city-resident-register"
+      }
+    }
+  },
+  "description": "Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file."
+}
