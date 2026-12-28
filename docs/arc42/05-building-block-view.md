@@ -20,7 +20,7 @@ the full reasoning.
 ### Responsibilities
 
 - Import titles nightly from the regional union catalogue, all-or-nothing per run
-- Keep local titles and replace each one by the union record when that appears, keeping its copies
+- Keep local titles and replace each one with the union record when one appears, keeping its copies
 - Let librarians add, change and withdraw copies: barcode, home branch, shelf mark (where the copy stands on the
   shelves) and state
 - Accept state changes from `lending` at checkout and return, and from librarians
@@ -35,7 +35,7 @@ It keeps the copies and flags the title for a librarian instead.
 - **Regional union catalogue:** the external source of titles, read by the nightly import. This is the only
   relationship `catalogue` has in the model so far.
 - **`lending`:** calls `catalogue` at checkout and return. It is not yet part of the model; how a loan is recorded and
-  returned is still open in issue #4.
+  returned is still open in [issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4).
 - **Librarians:** the only people with a write path for copies. Patrons and other components have no write path, apart
   from the state changes `lending` makes.
 

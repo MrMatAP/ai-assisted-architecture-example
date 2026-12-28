@@ -13,7 +13,8 @@ exist only in `catalogue`. The regional union catalogue holds titles but no copi
 be repaired by a fresh import. `catalogue` needs backups of its own.
 
 **Open:** no decision yet sets how often `catalogue` is backed up or how quickly it must be restored. Backups with
-regular restore tests are proposed in issue #6, which is still open.
+regular restore tests are proposed in
+[issue #6](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/6), which is still open.
 
 ## The regional union catalogue is outside our control
 
@@ -37,13 +38,15 @@ The state history of a copy is reconstructed from logs. Where log retention is s
 history comes from `catalogue`'s own records instead.
 
 **Open:** the log retention period and what `catalogue` keeps as its own state history are not yet decided. A log
-retention period is proposed in issue #6, which is still open.
+retention period is proposed in
+[issue #6](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/6), which is still open.
 
 ## Returns at another branch are undecided
 
 Each copy has exactly one home branch, and there is no state for a copy that is between branches. Whether a copy can
 be returned at a branch other than its home branch, and whether an *in transit* state is needed for that, is open in
-issue #4, "How is a loan recorded and returned?".
+[issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4), "How is a loan recorded and
+returned?".
 
 > **Learn more**
 > See the Consequences of

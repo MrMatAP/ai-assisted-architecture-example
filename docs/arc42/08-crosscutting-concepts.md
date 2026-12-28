@@ -32,12 +32,13 @@ Each change of state has exactly one kind of writer:
 | `lending`  | *On loan* at checkout, and *on shelf* again at return                          |
 | Librarian  | *In repair*, *lost* and *withdrawn*, and *on shelf* again after repair or loss |
 
-Any change not in this table is rejected. With one writer per transition, every transition can be tested, and the
-desk and the portal cannot drift apart.
+Any change not in this table is rejected. Because `catalogue` is the only owner, the desk and the portal cannot drift
+apart; because each change has one kind of writer, every transition can be tested.
 
 > **Note**
-> There is no *in transit* state yet. Returns at a branch other than the copy's home branch are still open in issue #4,
-> and with them the question of whether such a state is needed.
+> There is no *in transit* state yet. Returns at a branch other than the copy's home branch are still open in
+> [issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4), and with them the question of
+> whether such a state is needed.
 
 ## Imported titles are read-only
 
