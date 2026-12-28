@@ -18,7 +18,8 @@ quality targets `membership` and `catalogue` must meet and how each is shown to 
 | Catalogue capacity | About 400,000 titles and 650,000 copies, 20 copy state changes per second, 99.5% available | Targets hold in a load test at twice the peak |
 | Import resilience | Each nightly import applies completely or not at all | A failed import never blocks a checkout or a return |
 | Import alerting | Alert on an import over 36 hours old or one flagging over 1% of titles | Library operations learns of a quiet or disruptive union catalogue |
-| Copy history | Every copy state change logged with barcode, cause and actor, no patron data | A copy's state history is reconstructed from logs alone |
+| Copy history | Every copy state change logged with barcode, cause and actor | A copy's state history is reconstructed from logs alone |
+| Copy history privacy | No card number, patron id, name or loan id in `catalogue`'s logs, traces or metrics; the patron is never the actor | A test checkout and return with a known card number leaves no trace of it or of any patron id in `catalogue` |
 
 ## Quality scenarios
 
@@ -112,11 +113,20 @@ open. Staffed hours are 07:00–19:00 on opening days.
 ### A librarian asks where a copy went
 
 - **Scenario:** A copy is missing from the shelf, and a librarian or operations wants to know what happened to it
-- **Response:** `catalogue` has logged every copy state change with barcode, cause and actor, without patron data, and
-  traced every state change that `lending` requested. It also reports copies per state and branch, import duration,
-  records added, changed and flagged per import, and the age of the last successful import.
+- **Response:** `catalogue` has logged every copy state change with barcode, cause and actor, and traced every state
+  change that `lending` requested. It also reports copies per state and branch, import duration, records added,
+  changed and flagged per import, and the age of the last successful import.
 - **Measure:** The state history of any copy can be reconstructed from the logs alone, within the log retention period
 - **Why:** Librarians and operations must be able to explain where a copy went
+
+### A copy's history does not reveal who borrowed it
+
+- **Scenario:** A patron borrows and returns a copy, at the desk or by self-checkout in the portal
+- **Response:** `catalogue` records the change with `lending` as the actor, with the staff account when it happens at
+  the desk, and its logs, traces and metrics carry no card number, patron id, name or loan id
+- **Measure:** A test checkout and return with a known card number leaves no trace of that card number, or of any
+  patron id, in `catalogue`'s logs, traces, metric labels or stored data
+- **Why:** Copy state changes could be joined with `lending`'s loans to rebuild what a patron read
 
 > **Learn more**
 > The `membership` scenarios are requirements 12 to 16 of architecture decision record (ADR) 3,

@@ -21,13 +21,13 @@ owners:
   - *Success:* a request from the wrong kind of writer for any target state is rejected, and no state leaves *withdrawn*, shown by a test per target state and writer.
   - *From:* ADR-5
 - **R-2** Titles are imported nightly from the regional union catalogue, all-or-nothing per run; imported fields are never edited locally, and an import never deletes a copy. A title dropped or merged by the import keeps its copies and is flagged for a librarian.
-  - *Success:* an import that fails halfway leaves the previous titles unchanged, and an import that drops a title with copies leaves every copy and its loan references in place.
+  - *Success:* an import that fails halfway leaves the previous titles unchanged, and an import that drops a title with copies leaves every copy in place, so loans in `lending` that refer to the copy stay valid; `catalogue` stores no loan references.
   - *From:* ADR-5
 - **R-3** A librarian can create a local title, identified by ISBN, which is replaced by the union record when one appears, matched by ISBN or by a librarian, keeping its copies.
   - *Success:* after the replacement, every copy of the local title belongs to the union title and none is lost.
   - *From:* ADR-5
-- **R-4** Every copy state change is logged with barcode, cause and actor and no patron data; metrics cover copies per state and branch, import duration, records added, changed and flagged, and the age of the last successful import; every state change requested by `lending` is traced.
-  - *Success:* the state history of any copy can be reconstructed from logs alone, within the log retention period.
+- **R-4** Every copy state change is logged with barcode, cause and actor; metrics cover copies per state and branch, import duration, records added, changed and flagged, and the age of the last successful import; every state change requested by `lending` is traced. Logs, traces and metrics of `catalogue` carry no patron data: no card number, patron id, name or loan id. The actor of a change `lending` requests is `lending`, with the staff account when it happens at the desk; the actor of a librarian's change is the staff account; the patron or their card is never the actor, including self-checkout in the portal.
+  - *Success:* the state history of any copy can be reconstructed from logs alone, within the log retention period; and a test checkout and return with a known card number leaves no trace of that card number, or of any patron id, in `catalogue`'s logs, traces, metric labels or stored data.
   - *From:* ADR-5
 - **R-5** An alert reaches Library operations when the last successful import is more than 36 hours old or one import flags more than 1% of titles; a failed import leaves the previous data in place while lending continues.
   - *Success:* a failed import never blocks a checkout or a return.
