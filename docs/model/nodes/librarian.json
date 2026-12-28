@@ -1,0 +1,6 @@
+{
+  "unique-id": "librarian",
+  "node-type": "actor",
+  "name": "Librarian",
+  "description": "Library staff at the desk. Issues library cards, checks commuter proof and suspends cards or lifts suspensions by hand with a recorded reason."
+}

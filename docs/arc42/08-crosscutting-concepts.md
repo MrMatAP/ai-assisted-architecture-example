@@ -1,10 +1,63 @@
 <!-- arc42 §8 Crosscutting Concepts: Overall principles and solution ideas relevant across several parts of the system. Controls and discipline labels follow from the model. -->
 
-# Crosscutting Concepts
+# Crosscutting concepts
 
-This section is for architects, developers and operations engineers who build or run `membership`, `lending`,
-`patron-portal` and `catalogue`. After reading it, you know how long patron data is kept, how it is erased, and who may
-see a patron's reading history.
+This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
+what `membership` keeps of the checks that decide who may borrow, how long patron data is kept and how it is erased,
+who may see a patron's reading history, and how logs explain a block without holding personal data.
+
+## Privacy of eligibility data
+
+A commuter shows a librarian an employment contract to get a card. The librarian records that the proof is of
+employment, when it expires and who checked it. Nothing of the document itself is stored.
+
+The same principle holds for every check: proving eligibility needs the outcome of a check, not the evidence behind
+it.
+
+### Register checks
+
+For a check against the city resident register, `membership` stores only the result and its date. It never stores the
+address or any other field of the register.
+
+### Commuter proof
+
+For commuter proof, the librarian records only the kind of proof (employment or enrolment), its expiry date and who
+checked it. `membership` never keeps a copy or scan of the document. Keeping scans for audits was rejected, because the
+kind, expiry and checking librarian answer every audit question without the library holding identity documents.
+
+### The move-out file
+
+The nightly move-out file lists every resident who left the city, and most of them are not patrons. `membership`
+handles it as follows:
+
+1. It matches the file against active resident cards.
+2. It keeps nothing of entries that match no card.
+3. Of a match, it keeps only "left the register on <date>", until the card becomes a commuter card or closes.
+4. It deletes the file within 7 days of receipt.
+
+Eight days after any run, no record of a non-patron from the file remains anywhere in `membership` or its logs.
+
+### How long records are kept
+
+A card shows at most one register result or commuter proof. Each record is kept only until the next renewal replaces
+it or the card closes. What is kept of a closed card and of a guardian link is described under
+[Privacy and data retention](#privacy-and-data-retention).
+
+## Logging and observability without personal data
+
+When a patron disputes a block, Library operations needs to explain it from the logs alone. `membership` therefore:
+
+- Logs every state change of a card with its cause, the actor and the card number, and no other personal data
+- Emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out file
+- Traces every eligibility check
+
+Application logs are kept 30 days, so a block is explained from logs alone within that time; older disputes are
+explained from the retained records (see [Retention periods](#retention-periods)). The alerts built on these metrics are
+described in [Quality requirements](10-quality-requirements.md#alerting-without-night-on-call).
+
+> **Learn more**
+> The decision behind these sections is architecture decision record (ADR) 3,
+> [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md).
 
 ## Privacy and data retention
 
@@ -85,11 +138,10 @@ from a backup forced at 05:00 whose journal lacks that night's last erasures. A 
 due date and the backups at most 35 days later, when the last backup holding it expires. The journal replay and the
 runs make a restore take up to 15 minutes longer.
 
-The move-out file is the nightly list from `city-resident-register` of residents who moved out. Residents in the file
-who are not patrons must be deleted within 7 days (ADR-3); keeping the file out of backups means no backup ever holds
-them. It lands in a staging area excluded from the
-backup, and only the result of the matching ("left the register on <date>") enters the backed-up card records. A file
-lost before matching is requested again from the register.
+The [move-out file](#the-move-out-file) is kept out of backups so that its 7-day deletion holds in backups too: no
+backup ever holds a non-patron from it. It lands in a staging area excluded from the backup, and only the result of the
+matching ("left the register on <date>") enters the backed-up card records. A file lost before matching is requested
+again from the register.
 
 ### Who sees reading history
 
@@ -120,6 +172,9 @@ the privacy expert and the Head of library operations read the audit log, and ea
 
 ## Related pages
 
-- See [Quality Requirements](10-quality-requirements.md) for the tests that prove erasure, restore and desk access work.
-- See [Risks and Technical Debt](11-risks-and-technical-debt.md) for what can still go wrong with late erasures and
-  forced backups.
+- See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file
+- See [Building block view](05-building-block-view.md) for card kinds and states
+- See [Quality requirements](10-quality-requirements.md) for how these rules are tested, including erasure, restore and
+  desk access
+- See [Risks and technical debt](11-risks-and-technical-debt.md) for what can still go wrong with late erasures and
+  forced backups

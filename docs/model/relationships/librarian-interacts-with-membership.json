@@ -1,0 +1,12 @@
+{
+  "unique-id": "librarian-interacts-with-membership",
+  "relationship-type": {
+    "interacts": {
+      "actor": "librarian",
+      "nodes": [
+        "membership"
+      ]
+    }
+  },
+  "description": "At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand."
+}
