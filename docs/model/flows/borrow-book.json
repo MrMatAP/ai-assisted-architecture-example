@@ -1,6 +1,6 @@
 {
   "unique-id": "borrow-book",
-  "name": "Borrow a book",
+  "name": "Borrow book",
   "description": "A patron checks out a copy at a self-service kiosk, or a librarian at the desk; lending records the loan for 21 days.",
   "transitions": [
     {

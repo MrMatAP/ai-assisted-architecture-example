@@ -1,6 +1,6 @@
 {
   "unique-id": "renew-loan",
-  "name": "Renew a loan",
+  "name": "Renew loan",
   "description": "A patron renews a loan at a kiosk, at the desk, in the patron portal or through a guardian-linked account; lending extends it to 21 days from today, at most twice.",
   "transitions": [
     {
