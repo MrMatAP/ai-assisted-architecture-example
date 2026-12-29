@@ -27,8 +27,10 @@ hold.
 | Erasure capacity | 15,000 erasures within 15 minutes | A three-night backlog of 45,000 finishes within 15 minutes |
 | Desk access | Reading history only with the patron present | An idle or unconfirmed session shows no returned loan |
 | Card-link security | No sixth failed link attempt in 24 hours; a notice for every new link within 5 minutes | A sixth wrong attempt is refused in a test and every new link sends a notice |
-| Guardian view | Open loans and fees of co-signed child cards only | No loan returned before today and nothing of any adult card is shown |
-| Sign-in observability | Every disputed sign-in or link explained without personal data | Explained from logs alone |
+| Guardian view | Open loans and fees of co-signed child cards only | No returned loan and nothing of any adult card is shown |
+| Child view | Open loans and fees of the child's own card only | A guardian-linked sign-in shows no returned loan |
+| Who reaches a card | One card link per identity and per card; PINs hashed and locked after five wrong tries; attempt records gone after 24 hours | A second link and a sixth PIN in the lock are refused in a test, no PIN is stored in clear, and a test attempt record is gone after 24 hours |
+| Sign-in observability | Every disputed sign-in or link explained without personal data | Explained from logs alone; a log sample of every event type holds no personal data in clear |
 | Provider outage | Banner up automatically when the city identity provider fails | Banner up within 10 minutes of an outage, at any hour the portal is available |
 | Sign-in capacity | 5 sign-ins per second, the library's part 95% within 1 second, 99.5% available 07:00–23:00 | Targets hold in a load test at twice the peak |
 
@@ -158,7 +160,7 @@ see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-pr
 These scenarios test how patrons sign in to `patron-portal`, described in
 [Crosscutting concepts: Authentication and identity](08-crosscutting-concepts.md#authentication-and-identity).
 `patron-sign-in` is the patron sign-in flow, shown step by step in
-[Runtime view: Patron sign-in](06-runtime-view.md#patron-sign-in). The scenarios come from ADR-7, points 17 to 21.
+[Runtime view: Patron sign-in](06-runtime-view.md#patron-sign-in). The scenarios come from ADR-7, points 17 to 23.
 A card link is the pairing of a city identity with one library card; a link notice is the e-mail sent to the card's
 address whenever a new card link is made.
 
@@ -176,18 +178,40 @@ address whenever a new card link is made.
 
 - **Scenario:** A guardian signs in to `patron-portal`
 - **Response:** The portal shows only the open loans and fees of the child cards the guardian co-signs
-- **Measure:** It shows no loan returned before today and nothing of any adult card, including a former child card
-  after its 16th birthday (ADR-7, point 18)
+- **Measure:** It shows no returned loan and nothing of any adult card, including a former child card after its 16th
+  birthday (ADR-7, point 18)
 - **Why:** The guardian needs what they answer for, not the child's reading history
+
+### A child's own sign-in shows no reading history
+
+- **Scenario:** A child signs in to `patron-portal` with their guardian-linked account
+- **Response:** The portal shows only the open loans and open fees of the child's card
+- **Measure:** It shows no returned loan, in a test with a child card that has returned loans (ADR-7, point 22)
+- **Why:** The guardian can reset the PIN at any time, so the child account must not become a way round the guardian
+  view
+
+### Membership enforces who reaches a card
+
+- **Scenario:** Someone tries to link a second card to their city identity, links a card that is already linked,
+  guesses a child's PIN, or leaves failed link attempts behind
+- **Response:** `membership` holds at most one card link per city identity and per card, stores PINs only as a salted
+  hash, locks a guardian-linked account for 15 minutes after five wrong PINs, and erases each failed attempt record 24
+  hours after the attempt or when the card is linked at the desk
+- **Measure:** A second link for the same identity or card and a sixth PIN within the lock are refused in a test, no
+  stored record holds a PIN in clear, and a test attempt record is gone 24 hours after the attempt (ADR-7, point 23)
+- **Why:** `membership` holds what decides who reaches a card, so its rules must be testable where they live
 
 ### A failed sign-in is explained without personal data
 
 - **Scenario:** A patron asks why they cannot sign in, or disputes a sign-in or a card link
-- **Response:** `patron-portal` has logged every sign-in, failure, card link, lock and link notice with a hash of the
-  subject identifier or the card number but no name or e-mail address, emits metrics for sign-ins, failures by cause,
-  refused link attempts, provider latency and locked accounts, and traces each sign-in through to `membership`
+- **Response:** `patron-portal` has logged every sign-in, failure, card link, refused link attempt, lock and link
+  notice with a keyed hash of the subject identifier and of the card number, and none of the fields listed in
+  [Logging and observability without personal data](08-crosscutting-concepts.md#logging-and-observability-without-personal-data);
+  it emits metrics for sign-ins, failures by cause, refused link attempts, provider latency and locked accounts, and
+  traces each sign-in through to `membership`
 - **Measure:** Any disputed sign-in or link can be explained from the logs alone, within the 30 days application logs
-  are kept (ADR-7, point 19; ADR-6, point 13)
+  are kept, and a log sample of every event type holds none of the excluded fields, checked in the test suite (ADR-7,
+  point 19; ADR-6, point 13)
 - **Why:** Operations must answer "why can't I sign in" without seeing personal data
 
 ### Patrons learn of a provider outage from the library

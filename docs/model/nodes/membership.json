@@ -2,5 +2,5 @@
   "unique-id": "membership",
   "node-type": "system",
   "name": "Membership",
-  "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file."
+  "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file. Holds card links to city identities, guardian-linked accounts with salted PIN hashes and failed link attempts, and sends the notice of every new card link."
 }

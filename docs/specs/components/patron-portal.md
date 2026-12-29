@@ -19,13 +19,15 @@ named on them as guardian or responsible teacher.
 ## Requirements
 
 1. A guardian sign-in shows only the open loans and fees of child cards the guardian co-signs. Success when it shows no
-   loan returned before today and nothing of any adult card, including a former child card after its 16th birthday.
-   *From:* ADR-7
-2. `patron-portal` logs every sign-in, failure, card link, lock and link notice with a hash of the subject identifier
-   or the card number but no name or e-mail address, emits metrics for sign-ins, failures by cause, refused link
-   attempts, provider latency and locked accounts, and traces each sign-in through to `membership`. Its application
-   logs are kept 30 days (ADR-6). Success when any disputed sign-in or link within that time can be explained from the
-   logs alone. *From:* ADR-7
+   returned loan and nothing of any adult card, including a former child card after its 16th birthday. *From:* ADR-7
+2. `patron-portal` logs every sign-in, failure, card link, refused link attempt, lock and link notice with a keyed hash
+   (HMAC) of the subject identifier and of the card number, both only ever hashed, whose key is kept outside the log
+   store and is not readable by anyone who can read the logs. No log holds a name, e-mail address, date of birth, card
+   number or subject identifier in clear, PIN, username of a guardian-linked account in clear, or client IP address.
+   It emits metrics for sign-ins, failures by cause, refused link attempts, provider latency and locked accounts, and
+   traces each sign-in through to `membership`. Its application logs are kept 30 days (ADR-6). Success when any
+   disputed sign-in or link within that time can be explained from the logs alone, and a log sample of every event
+   type contains none of the fields above, checked in the test suite. *From:* ADR-7
 3. An alert fires when more than 20% of sign-ins fail for 5 minutes or the provider does not answer for 2 minutes; the
    portal banner comes on automatically when it fires and goes off when the provider answers again, and Library
    operations raises a ticket with the city's identity service desk at once during staffed hours (07:00–19:00) and at
@@ -35,3 +37,5 @@ named on them as guardian or responsible teacher.
    serves its part of a sign-in within 1 second at the 95th percentile at 5 sign-ins per second, 07:00 to 23:00.
    Satisfies `patron-sign-in` requirements 1 and 2. Success when the load test and the link-attempt test of
    `patron-sign-in` pass against the portal. *From:* ADR-7
+5. A guardian-linked sign-in shows only the open loans and open fees of its child card, never returned loans. Success
+   when it shows no returned loan in a test with a child card that has returned loans. *From:* ADR-7

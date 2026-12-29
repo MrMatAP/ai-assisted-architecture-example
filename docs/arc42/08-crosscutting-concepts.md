@@ -104,7 +104,10 @@ therefore limited and never silent:
 
 - A card link is made at the first sign-in only when the card number and date of birth match an active card with an
   e-mail address on record. Other cards link at the desk.
-- After 5 failed attempts within 24 hours, per city identity or per card, the card links only at the desk.
+- After 5 failed attempts within 24 hours, per city identity or per card, the card links only at the desk. `membership`
+  records each attempt with the keyed hash of the card number and of the subject identifier only, never the date of
+  birth entered, and erases it 24 hours after the attempt or when the card is linked at the desk, whichever comes first.
+  It erases each record as it falls due, not in the nightly erasure run, which could not meet the 24 hours.
 - Every new card link sends a notice to the e-mail address on the card, with the date and time and how to report a
   link the patron did not make. The desk removes a reported link the same day.
 
@@ -119,6 +122,9 @@ revoked by the child's guardian and held by `membership`, which stores the PIN o
 
 - The child may view loans, renew and search, but never change personal data or link cards; the guardian stays in
   charge of the card
+- The child sees the card's open loans and open fees, never returned loans: the guardian can reset the PIN at any
+  time and so could see whatever the account shows, and a child card is never offered an opted-in history (ADR-6,
+  point 3)
 - While the child card is suspended, the account can still sign in but only reads, so the child can still see what is
   due and return it
 - Five wrong PINs lock the account for 15 minutes, and only the guardian or the desk resets the PIN, so a 6-digit PIN
@@ -154,8 +160,13 @@ alone, without seeing personal data.
 
 `patron-portal`:
 
-- Logs every sign-in, failure, card link, lock and link notice with a hash of the subject identifier or the card
-  number, never a name or e-mail address
+- Logs every sign-in, failure, card link, refused link attempt, lock and link notice with a keyed hash (HMAC) of the
+  subject identifier and of the card number. Both are short and predictable, so a plain hash could be reversed by
+  trying every value; the key is kept outside the log store, where no one who reads the logs can read it.
+- Never logs a name, e-mail address, date of birth, PIN or client IP address, nor the card number, subject identifier
+  or guardian-linked username in clear (guardians often use the child's name). A log sample of every event type is
+  checked for these fields in the test suite.
+- To find a patron's events, operations has the key holder's tooling hash the card number the patron gives.
 - Emits metrics for sign-ins, failures by cause, refused link attempts, provider latency and locked accounts
 - Traces each sign-in through to `membership`
 
@@ -291,6 +302,10 @@ The same idea, a fixed period tied to a purpose, applies to all patron data:
 | Erasure journal entries | 35 days | 18 |
 | Backups | 35 days | 20 |
 
+A failed card-link attempt, kept in `membership` with hashed identifiers only, is erased 24 hours after the attempt or
+when the card is linked at the desk, whichever comes first (ADR-7, point 4; see
+[Linking a card safely](#linking-a-card-safely)).
+
 A few rules shape these periods:
 
 - A patron opting in to keep their own history makes an active choice in `patron-portal`. It is never pre-ticked and
@@ -346,6 +361,8 @@ Each channel shows a patron's data to a different person, under different condit
 - **Patron in `patron-portal`:** sees their card record, open loans, open charges and, if opted in, their own history
 - **Guardian in `patron-portal`:** sees the open loans and fees of each child card they co-sign, never its returned
   loans, and nothing of it once it becomes an adult card (ADR-7)
+- **Child with a guardian-linked account in `patron-portal`:** sees the open loans and open fees of their own card,
+  never its returned loans; from 16 they link their own city identity and may opt in to a history (ADR-7)
 - **Librarian at the desk:** sees a card's current loans only (open loans, unchecked loans, open charges), after
   scanning or typing its number
 - **Librarian with the patron present:** sees the card's reading history only while the patron stands at the desk and

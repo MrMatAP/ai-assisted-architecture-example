@@ -6,7 +6,9 @@ id: membership
 
 Owns library cards: their kinds (resident, commuter, child, institutional), their states (active, suspended, expired,
 closed) and the eligibility rules that follow from them. `lending` asks it whether a patron may borrow now and never
-decides eligibility itself.
+decides eligibility itself. It also decides who reaches a card in `patron-portal`: it holds card links to city
+identities, guardian-linked accounts for children and the failed link attempts, and sends the notice of every new card
+link.
 
 ## User stories
 
@@ -69,3 +71,13 @@ decides eligibility itself.
     without a manual step, and warns the morning check when it takes more than 10 minutes. Success when a load test
     over a three-night backlog of 45,000 finishes within 15 minutes, repeated whenever an erasure rule changes.
     *From:* ADR-6
+11. `membership` holds at most one card link per city identity and per card. Success when a second link for the same
+    identity or the same card is refused in a test. *From:* ADR-7
+12. `membership` stores a guardian-linked account's PIN only as a salted hash and locks the account for 15 minutes after
+    five wrong PINs; only the guardian or the desk resets the PIN. Success when no stored record or log holds a PIN in
+    clear and a sixth PIN within the lock is refused in a test. *From:* ADR-7
+13. `membership` records each failed link attempt with the keyed hash of the card number and of the subject identifier
+    only, never the date of birth entered, refuses a link after 5 failures within 24 hours per city identity or per
+    card, and erases each attempt record 24 hours after the attempt or when the card is linked at the desk, whichever
+    comes first, as it falls due rather than in the nightly erasure run. Success when a sixth attempt within 24 hours is refused in a test and a test attempt record is gone 24
+    hours after the attempt. *From:* ADR-7
