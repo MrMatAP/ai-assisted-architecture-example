@@ -112,4 +112,4 @@ Spec: [patron-sign-in](../specs/flows/patron-sign-in.md)
 
 ---
 
-*Architecture v1.0.8. Generated from the sources; do not edit.*
+*Architecture v1.0.9. Generated from the sources; do not edit.*
