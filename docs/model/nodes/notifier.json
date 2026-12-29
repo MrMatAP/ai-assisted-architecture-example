@@ -1,0 +1,6 @@
+{
+  "unique-id": "notifier",
+  "node-type": "system",
+  "name": "Notifier",
+  "description": "Delivers reminders to patrons from the loan events lending publishes; decides how a patron is reminded, while lending decides when."
+}

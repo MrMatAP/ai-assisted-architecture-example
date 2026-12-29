@@ -1,0 +1,14 @@
+{
+  "unique-id": "lending-raises-charges-in-city-payment-service",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "lending"
+      },
+      "destination": {
+        "node": "city-payment-service"
+      }
+    }
+  },
+  "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date."
+}

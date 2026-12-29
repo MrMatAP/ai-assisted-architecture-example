@@ -2,5 +2,5 @@
   "unique-id": "catalogue",
   "node-type": "system",
   "name": "Catalogue",
-  "description": "Owns titles, copies and copy states and is their single source of truth; imports titles nightly from the regional union catalogue."
+  "description": "Owns titles, copies, copy states and each copy's replacement price and is their single source of truth; mirrors the states on loan, in transit and on shelf that lending sets, and imports titles nightly from the regional union catalogue."
 }

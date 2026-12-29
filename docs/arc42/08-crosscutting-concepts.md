@@ -4,8 +4,10 @@
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
 what `membership` keeps of the checks that decide who may borrow, how long patron data is kept and how it is erased,
-who may see a patron's reading history, and how logs explain a block without holding personal data. You also know the
-rules that apply wherever titles and copies appear.
+who may see a patron's reading history, and how logs explain a block or a fee without holding more personal data than
+they need. You also know the rules that apply wherever titles and copies appear, how `lending` keeps the other building
+blocks up to date through an ordered outbox, why its nightly overdue run can be repeated without harm, and what the
+city payment service learns about a charge.
 
 ## Privacy of eligibility data
 
@@ -52,9 +54,24 @@ When a patron disputes a block, Library operations needs to explain it from the 
 - Emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out file
 - Traces every eligibility check
 
-Application logs are kept 30 days, so a block is explained from logs alone within that time; older disputes are
-explained from the retained records (see [Retention periods](#retention-periods)). The alerts built on these metrics are
-described in [Quality requirements](10-quality-requirements.md#alerting-without-night-on-call).
+### Loans and fees
+
+At the desk, a patron asks "why was I charged?", and a librarian asks "where is this copy?". Desk staff and operations
+must be able to answer both from the logs alone. `lending` therefore:
+
+- Logs every checkout, renewal, return and loan state change with the loan id, the barcode and the card number, and no
+  other personal data
+- Emits metrics for checkouts, renewals and returns per branch and channel, open and overdue loans by age, unchecked
+  loans, the outbox backlog and the age of its oldest entry, and copies in transit for more than 7 days
+- Traces every checkout and return through `membership` and `catalogue`
+
+The trace passes through `catalogue`, but the card number does not: `catalogue`'s own rules keep every patron key out
+of its logs, traces and metrics (see [Copy state history without patron data](#copy-state-history-without-patron-data)).
+The alerts of `lending` carry aggregates only, never a card number, barcode or title.
+
+Application logs are kept 30 days, so a block, a loan or a fee is explained from logs alone within that time; older
+disputes are explained from the retained records (see [Retention periods](#retention-periods)). The alerts built on
+these metrics are described in [Quality requirements](10-quality-requirements.md#alerting-without-night-on-call).
 
 ## Titles and copies
 
@@ -72,29 +89,30 @@ lent, returned and lost independently. Search and display work on titles, becaus
 ## One owner for copy state
 
 `catalogue` is the single source of truth for titles, copies and copy states. `lending` changes a copy's state only by
-calling `catalogue` at checkout and return. No other component has a write path.
+asking `catalogue`, at checkout and return. No other component has a write path. Who has a copy is a different fact,
+owned by `lending`: `catalogue` only mirrors it, by holding the copy *on loan*, *in transit* or *on shelf*.
 
-A copy is in one of five states: *on shelf*, *on loan*, *in repair*, *lost* or *withdrawn*. *Withdrawn* is terminal.
-Each change of state has exactly one kind of writer:
+A copy is in one of six states: *on shelf*, *on loan*, *in transit*, *in repair*, *lost* or *withdrawn*. *Withdrawn* is
+terminal. Each change of state has exactly one kind of writer:
 
-| **Writer** | **Sets**                                                                       |
-| :--------- | :----------------------------------------------------------------------------- |
-| `lending`  | *On loan* at checkout, and *on shelf* again at return                          |
-| Librarian  | *In repair*, *lost* and *withdrawn*, and *on shelf* again after repair or loss |
+| **Writer** | **Sets** |
+| :--------- | :------- |
+| `lending`  | *On loan* at checkout; *on shelf* at a return at the copy's home branch; *in transit* at a return at any other branch |
+| Librarian  | *In repair*, *lost* and *withdrawn*; *on shelf* after repair or loss, and by the arrival scan that ends *in transit* at the home branch |
 
-Any change not in this table is rejected. Because `catalogue` is the only owner, the desk and the portal cannot drift
-apart; because each change has one kind of writer, every transition can be tested.
+Any change not in this table is rejected. Because `catalogue` is the only owner, the desk, the kiosks and the portal
+cannot drift apart; because each change has one kind of writer, every transition can be tested.
 
-> **Note**
-> There is no *in transit* state yet. Returns at a branch other than the copy's home branch are still open in
-> [issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4), and with them the question of
-> whether such a state is needed.
+*In transit* keeps each branch's collection at home. A copy returned at another branch stays *in transit* until a
+librarian scans it on arrival at its home branch, and while it is in hand it can still be checked out. Copies in transit
+for more than 7 days show up in the metrics of `lending`.
 
 ## Imported titles are read-only
 
 Titles come from the regional union catalogue through a nightly import that applies completely or not at all. Imported
 fields are never edited locally, because the union catalogue is where corrections belong, and the next import would
-overwrite a local edit.
+overwrite a local edit. The other way round holds too: the import never touches what librarians keep on a copy, such as
+its replacement price.
 
 An import never deletes a copy. When an import drops or merges a title that has copies, the copies stay attached and
 the title is flagged for a librarian. A deletion that cascades from an external feed would break the loans in
@@ -124,7 +142,7 @@ The actor is never the patron or their card:
 | **Change**                                                     | **Actor**                                     |
 | :------------------------------------------------------------- | :-------------------------------------------- |
 | Checkout or return at the desk                                 | `lending`, with the staff account at the desk |
-| Self-checkout in the portal                                    | `lending`                                     |
+| Self-checkout or return at a kiosk                             | `lending`                                     |
 | Any change by a librarian (repair, loss, withdrawal, on shelf) | The librarian's staff account                 |
 
 A test checkout and return with a known card number shows the rule holds: afterwards, that card number and any patron
@@ -135,12 +153,76 @@ id appear nowhere in `catalogue`'s logs, traces, metric labels or stored data.
 long `catalogue` keeps its own state history is not yet decided. The period matters for privacy, because copy state
 changes with barcode and time could be joined with `lending`'s loans to rebuild what a patron read.
 
+## The ordered outbox
+
+A patron returns a long-overdue copy at a kiosk while `catalogue` is down. The loan is closed all the same, and the
+patron walks away. `lending` still owes three messages: the copy state to `catalogue`, the returned event to
+`membership`, and the late fee to the city payment service. They wait in `lending`'s ordered outbox.
+
+Everything `lending` tells another building block after recording a loan goes through this outbox:
+
+- Copy-state changes to `catalogue`
+- Loan events to `notifier` and `membership`
+- Charges and cancellations to the city payment service
+
+`lending` delivers each entry in order and retries it until it is accepted. While `catalogue`, `notifier` or the city
+payment service is unreachable, checkouts, renewals and returns therefore go on: the copy is in hand, so the loan
+record is the truth and the others catch up. The order matters for suspensions. The returned event of a loan never
+reaches `membership` before the day-14 event of the same loan, so a returned copy always lifts the suspension its
+day-14 event caused.
+
+After an outage every change arrives once and in order. The outbox's backlog and the age of its oldest entry are
+metrics, and an alert reaches Library operations when the oldest entry is older than 15 minutes; see
+[Quality requirements](10-quality-requirements.md#a-dependency-is-down-and-the-outbox-grows).
+
+The eligibility check of `membership` is the exception. A checkout cannot wait for it in the outbox, because the
+answer decides whether the loan is made at all. While `membership` is unreachable, the desk lends *unchecked* loans
+instead; see
+[Building block view](05-building-block-view.md#when-a-neighbour-is-down).
+
+## A re-runnable overdue run
+
+The overdue run is the first job of every night (see [Nightly erasure runs](#nightly-erasure-runs)). It publishes the
+due-in-3-days and the day-1, day-7 and day-14 overdue events, and moves loans 42 days overdue to *presumed lost* and
+onto the desk worklist of the copy's home branch. Operations has no night on-call, so a run that fails in the night
+is first seen at the 07:00 morning check, which re-runs it before the branches open. A re-run must therefore do no
+harm.
+
+Every loan event is keyed by its loan id, event kind and due date, so a re-run recognises what an earlier run has
+already done. `notifier` in turn never delivers the same event twice: it recognises each event by its loan id, event
+kind and due date. As the key includes the due date, an event for a changed due date has a key of its own.
+
+A second overdue run on the same night changes nothing: no reminder is sent twice, no charge is raised twice, and the
+42-day move to *presumed lost* happens once, so no loan is on the desk worklist twice. The tests of the overdue run
+cover each of these cases.
+
+## Privacy of charges
+
+The city payment service belongs to the city. It must hold what a patron owes without learning what the patron reads.
+A charge that `lending` raises there carries only:
+
+- The loan id
+- The card number
+- The fee kind: late, replacement or damage
+- The amount
+- The date
+
+It never carries the title, author, barcode or branch. No charge in the payment service can be traced to a title
+without access to `lending`. Charge descriptions naming the title or barcode were rejected for this reason. When a
+patron asks about a charge, the desk looks it up by its loan id in `lending`.
+
+The loan id is also what keeps a charge explainable after the loan has given up its card number. A returned loan keeps
+its card number until its open charge is paid or cancelled, and a lost loan keeps it for 1 year; afterwards the charge
+stays traceable through its loan id in the payment service (see [Retention periods](#retention-periods)).
+
 > **Learn more**
 > The decisions behind these sections are architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
+> ADR-4,
+> [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
 > and ADR-5,
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
-> with its rejected alternatives. The exact terms are in the [glossary](../../GLOSSARY.md).
+> with their rejected alternatives. The exact terms are in the [glossary](../../GLOSSARY.md).
 
 ## Privacy and data retention
 
@@ -203,7 +285,7 @@ its copies when their own period ends (point 12), and backups expire after 35 da
 
 The night runs in a fixed order:
 
-1. The overdue run
+1. The overdue run of `lending`, within 30 minutes (see [A re-runnable overdue run](#a-re-runnable-overdue-run))
 2. The erasure runs of `lending` and `membership`
 3. The nightly backup, which starts once both erasure runs have finished, or at 05:00 at the latest
 
@@ -256,10 +338,11 @@ audited.
 
 ## Related pages
 
-- See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file, and the
-  regional union catalogue
-- See [Building block view](05-building-block-view.md) for card kinds and states, and for the `catalogue` component
-  that applies the rules on titles and copies
+- See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file, the regional
+  union catalogue and the city payment service
+- See [Building block view](05-building-block-view.md) for card kinds and states, for the `catalogue` component that
+  applies the rules on titles and copies, and for the loan rules of `lending`
+- See [Runtime view](06-runtime-view.md) for the outbox and the overdue run at work in the loan flows
 - See [Quality requirements](10-quality-requirements.md) for how these rules are tested, including erasure, restore and
   desk access
 - See [Risks and technical debt](11-risks-and-technical-debt.md) for what can still go wrong with late erasures and

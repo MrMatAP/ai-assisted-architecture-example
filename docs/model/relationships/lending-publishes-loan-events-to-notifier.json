@@ -1,0 +1,14 @@
+{
+  "unique-id": "lending-publishes-loan-events-to-notifier",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "lending"
+      },
+      "destination": {
+        "node": "notifier"
+      }
+    }
+  },
+  "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date, and the notifier delivers them as reminders."
+}

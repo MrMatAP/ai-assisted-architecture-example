@@ -1,0 +1,14 @@
+{
+  "unique-id": "catalogue-reports-lost-copies-to-lending",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "catalogue"
+      },
+      "destination": {
+        "node": "lending"
+      }
+    }
+  },
+  "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge."
+}

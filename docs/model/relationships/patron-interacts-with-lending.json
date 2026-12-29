@@ -1,0 +1,12 @@
+{
+  "unique-id": "patron-interacts-with-lending",
+  "relationship-type": {
+    "interacts": {
+      "actor": "patron",
+      "nodes": [
+        "lending"
+      ]
+    }
+  },
+  "description": "At a self-service kiosk the patron checks out, renews and returns copies, and drops copies in a book drop for return at the first scan."
+}
