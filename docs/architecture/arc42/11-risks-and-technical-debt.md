@@ -150,7 +150,7 @@ None recorded.
 
 | Finding | Issue | Reason |
 |---|---|---|
-| `AIA-E006 ADR-3 lending` | #4 | ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on |
+| `AIA-E006 ADR-3 lending` | #4 | ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4. |
 | `AIA-E006 ADR-6 lending` | #4 | ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4. |
 | `AIA-E006 ADR-6 city-payment-service` | #4 | ADR-6 only relies on charges staying traceable by loan id in city-payment-service; the external system is introduced by the decision on #4. |
 
@@ -158,4 +158,4 @@ None recorded.
 
 ---
 
-*Architecture v1.0.9. Generated from the sources; do not edit.*
+*Architecture v1.0.10. Generated from the sources; do not edit.*
