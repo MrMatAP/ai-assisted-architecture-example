@@ -1,0 +1,22 @@
+{
+  "unique-id": "renew-loan",
+  "name": "Renew loan",
+  "description": "A patron renews a loan in the patron portal, through a guardian-linked account, at a kiosk or at the desk; lending extends it to 21 days from today, at most twice.",
+  "transitions": [
+    {
+      "description": "Ask to renew a loan in the portal",
+      "relationship-unique-id": "patron-interacts-with-patron-portal",
+      "sequence-number": 1
+    },
+    {
+      "description": "Renew through the one lending operation every channel uses",
+      "relationship-unique-id": "patron-portal-uses-lending",
+      "sequence-number": 2
+    },
+    {
+      "description": "Ask whether the card may borrow now",
+      "relationship-unique-id": "lending-uses-membership",
+      "sequence-number": 3
+    }
+  ]
+}

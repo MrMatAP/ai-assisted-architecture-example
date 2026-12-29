@@ -1,0 +1,27 @@
+{
+  "unique-id": "borrow-book",
+  "name": "Borrow book",
+  "description": "A patron checks out a copy at a self-service kiosk, or a librarian at the desk; lending records the loan for 21 days.",
+  "transitions": [
+    {
+      "description": "Scan the card and the copy at a kiosk or at the desk",
+      "relationship-unique-id": "patron-interacts-with-lending",
+      "sequence-number": 1
+    },
+    {
+      "description": "Ask whether the card may borrow now",
+      "relationship-unique-id": "lending-uses-membership",
+      "sequence-number": 2
+    },
+    {
+      "description": "Look up the copy by barcode, on shelf or in transit",
+      "relationship-unique-id": "lending-uses-catalogue",
+      "sequence-number": 3
+    },
+    {
+      "description": "Record the loan, then have catalogue set the copy on loan through the outbox",
+      "relationship-unique-id": "lending-uses-catalogue",
+      "sequence-number": 4
+    }
+  ]
+}

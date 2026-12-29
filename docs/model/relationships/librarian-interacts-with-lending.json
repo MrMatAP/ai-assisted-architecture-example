@@ -1,0 +1,12 @@
+{
+  "unique-id": "librarian-interacts-with-lending",
+  "relationship-type": {
+    "interacts": {
+      "actor": "librarian",
+      "nodes": [
+        "lending"
+      ]
+    }
+  },
+  "description": "At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans."
+}

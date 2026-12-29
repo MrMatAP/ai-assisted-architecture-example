@@ -35,6 +35,9 @@ issues no accounts under 16, yet children want to see and renew their own loans.
 state (active, suspended, expired or closed). The kind fixes the eligibility check and the state says whether the
 patron may borrow now.
 
+**Loan**: the lending of one copy to one library card from checkout to return, with a due date, a renewal count and a
+state (open, returned, presumed lost or lost). A loan refers to a copy and to a card, never to a title or a person.
+
 **Local title**: a title a librarian creates for an item missing from the union catalogue, flagged as local and replaced
 by the union record when one appears, matched by International Standard Book Number (ISBN) or by a librarian, and
 keeping its copies. Donations and local pamphlets must still be lendable.

@@ -1,0 +1,32 @@
+{
+  "unique-id": "return-book",
+  "name": "Return book",
+  "description": "A copy is returned at any branch, at the desk, at a kiosk or in a book drop; lending closes the loan at the first scan and the copy goes back on shelf or in transit to its home branch.",
+  "transitions": [
+    {
+      "description": "Scan the copy at a kiosk, at the desk or from the book drop",
+      "relationship-unique-id": "patron-interacts-with-lending",
+      "sequence-number": 1
+    },
+    {
+      "description": "Close the loan and have catalogue set the copy on shelf, or in transit when returned away from its home branch",
+      "relationship-unique-id": "lending-uses-catalogue",
+      "sequence-number": 2
+    },
+    {
+      "description": "Publish the returned event so that membership can lift a suspension",
+      "relationship-unique-id": "lending-publishes-loan-events-to-membership",
+      "sequence-number": 3
+    },
+    {
+      "description": "Raise the late fee once, if the loan was overdue",
+      "relationship-unique-id": "lending-raises-charges-in-city-payment-service",
+      "sequence-number": 4
+    },
+    {
+      "description": "Scan a copy in transit back on shelf when it arrives at its home branch",
+      "relationship-unique-id": "librarian-interacts-with-catalogue",
+      "sequence-number": 5
+    }
+  ]
+}

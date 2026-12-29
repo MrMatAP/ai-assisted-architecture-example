@@ -3,15 +3,15 @@
 # Building block view
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know why
-one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, and another,
-`catalogue`, owns titles, copies and their states; what each owns, and what `patron-portal` and the rest of the lending
-system may ask of them.
+one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, another,
+`catalogue`, owns titles, copies and their states, and a third, `lending`, owns loans; what `notifier` does with the
+loan events; what each owns, and what `patron-portal` and the rest of Library lending may ask of them.
 
 ## Membership
 
-A patron borrows a book at the desk or in the portal. Before the loan goes through, `lending` asks
-`membership` one question: may this patron borrow now? `membership` answers from the patron's library card. `lending`
-never works out the answer itself.
+A patron borrows a book at the desk or at a self-service kiosk. Before the loan goes through, `lending` asks
+`membership` one question: may this card borrow now? `membership` answers from the patron's library card. `lending`
+never works out the answer itself. It asks the same question when a patron renews a loan, whatever the channel.
 
 A library card is the membership of one patron, of one kind and in one state. The kind fixes how eligibility is
 checked; the state says whether the patron may borrow now.
@@ -48,10 +48,16 @@ A card is active, suspended, expired or closed. `membership` moves it between st
 - **Closure.** A card closes on the patron's request, after a move out of the city as above, or 2 years after expiry
   with no open loan.
 
+`membership` learns about overdue loans from the loan events `lending` publishes. It takes the day-14 overdue, returned
+and lost events, suspends a card on the first and lifts the suspension as soon as no loan of the card is more than 14
+days overdue and no other cause holds. A presumed-lost loan still counts as overdue and keeps the suspension; a return
+of the copy, or a librarian marking it lost, clears it. A patron who returns a long-overdue book can borrow again at
+once, without a desk visit.
+
 ### Who may act on a card
 
-`membership` also decides which cards a signed-in person reaches, so that the portal never works this out on its own
-(ADR-7). It holds two kinds of record for this:
+`membership` also decides which cards a signed-in person reaches, so that the portal never works this out on its own,
+as architecture decision record (ADR) 7 sets out. It holds two kinds of record for this:
 
 - **Card links.** A card link pairs a city identity's subject identifier with exactly one library card number. One
   identity per card and one card per identity keeps "who is this patron" unambiguous.
@@ -68,7 +74,8 @@ their directory groups; see [Context and scope](03-context-and-scope.md#library-
 ## Patron portal
 
 `patron-portal` is where patrons, guardians, responsible teachers and children with a guardian-linked account see and
-renew their loans. Anyone may search the catalogue there without signing in.
+renew their loans. Anyone may search the catalogue there without signing in. The portal renews loans through the same
+`lending` operation as the desk and kiosks, also for a guardian-linked account, and never checks out.
 
 The portal keeps no passwords. It signs adults in through the city identity provider and takes only the subject
 identifier, display name and verified e-mail address. It then asks `membership` for the cards that identity reaches,
@@ -90,14 +97,18 @@ The steps of a sign-in are described in [Runtime view](06-runtime-view.md), and 
 
 ## Why one owner of eligibility
 
-`membership` owns card kinds, states and eligibility in one place, so the desk and the portal apply the same rules.
-Deciding eligibility inside `lending` was rejected because the desk and the portal would drift apart. For the same
-reason `membership`, not the portal, holds card links and guardian-linked accounts.
+`membership` owns card kinds, states and eligibility in one place, so the desk, the kiosks and the portal apply the same
+rules. Deciding eligibility inside `lending` was rejected because the channels would drift apart. For the same reason
+`membership`, not the portal, holds card links and guardian-linked accounts.
 
-The price is a dependency: `lending` makes one eligibility call to `membership` for every loan, and every sign-in to
-`patron-portal` asks `membership` which cards it reaches. The eligibility check has its own targets in
-[Capacity and response time](10-quality-requirements.md#capacity-and-response-time), and sign-in has its own in
-[Sign-in](10-quality-requirements.md#sign-in).
+The price is a dependency: `lending` makes one eligibility call to `membership` for every checkout and every renewal,
+and every sign-in to `patron-portal` asks `membership` which cards it reaches. The eligibility check has its own targets
+in [Capacity and response time](10-quality-requirements.md#capacity-and-response-time), and sign-in has its own in
+[Sign-in](10-quality-requirements.md#sign-in). When `membership` cannot be reached, the desk can still lend; see
+[Lending](#lending) below.
+
+Lifting suspensions by a nightly sweep in `membership` was rejected, because a patron who returns the book would stay
+blocked until the next morning. `membership` reacts to the returned event instead.
 
 `membership` depends in turn on the city resident register, an external system it queries and whose move-out file it
 reads, and on the library staff directory for librarians' sign-in. `patron-portal` depends on the city identity
@@ -105,61 +116,187 @@ provider; see [Context and scope](03-context-and-scope.md).
 
 ## Catalogue
 
-`catalogue` owns titles, copies and copy states. It is their single source of truth.
+`catalogue` owns titles, copies, copy states and each copy's replacement price. It is their single source of truth.
 
 ### Responsibilities
 
 - Import titles nightly from the regional union catalogue, all-or-nothing per run
 - Keep local titles and replace each one with the union record when one appears, keeping its copies
 - Let librarians add, change and withdraw copies: barcode, home branch, shelf mark (where the copy stands on the
-  shelves) and state
-- Accept state changes from `lending` at checkout and return, and from librarians
+  shelves), replacement price and state
+- Accept the states *on loan*, *in transit* and *on shelf* from `lending` at checkout and return, and every other
+  change from librarians, including the arrival scan that puts a copy back on shelf at its home branch
+- Tell `lending` when a librarian marks a copy lost, in repair or withdrawn
 - Look up a copy by its barcode, and show patrons which branches hold a copy of a title on the shelf
 - Log every copy state change and report metrics on copies and imports
 
 `catalogue` does not edit imported fields, and it never deletes a copy because an import dropped or merged its title.
 It keeps the copies and flags the title for a librarian instead.
 
+### Replacement price
+
+Every copy carries a replacement price: what it costs to replace that physical item. A librarian sets it when adding
+the copy, and only librarians change it; the nightly import never touches it. Copies migrated without one get 25.00.
+`lending` reads the price when it raises a replacement or damage charge. A flat fee per title kept in `lending` was
+rejected, because prices differ per copy and librarians already maintain copies in `catalogue`.
+
 ### Neighbours
 
-- **Regional union catalogue:** the external source of titles, read by the nightly import. This is the only
-  relationship `catalogue` has in the model so far.
-- **`lending`:** calls `catalogue` at checkout and return. It is not yet part of the model; how a loan is recorded and
-  returned is still open in [issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4).
-- **Librarians:** the only people with a write path for copies. Patrons and other components have no write path, apart
-  from the state changes `lending` makes.
+- **Regional union catalogue:** the external source of titles, read by the nightly import
+- **`lending`:** looks up copies at checkout, reads replacement prices, and sets copies on loan, in transit or on shelf
+  through its ordered outbox. `catalogue` in turn tells `lending` when a librarian marks a copy lost, in repair or
+  withdrawn, so that `lending` can turn the loan lost or close it.
+- **Librarians:** the only people with a write path for copies and replacement prices. Patrons and other components
+  have no write path, apart from the state changes `lending` makes.
 
 ## Why one owner of copy state
 
-`catalogue` is the only writer of a copy's state; `lending` changes it only by calling `catalogue` at checkout and at
-return. If both `lending` and `catalogue` could write a copy's state, the desk and the portal could disagree about
-whether a copy is available. [One owner for copy state](08-crosscutting-concepts.md#one-owner-for-copy-state) gives
-the full reasoning.
+`catalogue` is the only store of a copy's state, and each change of state has one kind of writer. `lending` changes it
+only through `catalogue`; it never keeps a copy state of its own. If both `lending` and `catalogue` held a copy's state,
+the desk and the portal could disagree about whether a copy is available.
+[One owner for copy state](08-crosscutting-concepts.md#one-owner-for-copy-state) gives the full reasoning and the
+writer of each state.
+
+## Lending
+
+`lending` owns loans and is the single source of truth for who has which copy. A *loan* is the lending of one copy to
+one library card, from checkout to return. `catalogue` only mirrors what follows from it, by holding the copy on loan,
+in transit or on shelf. One owner per fact keeps checkout and return testable.
+
+### Responsibilities
+
+- Check out copies at the desk and at kiosks, renew loans in every channel and return copies at any branch, each
+  through one operation that every channel uses
+- Enforce the loan limits per card: 20 open loans on an adult card (resident or commuter), 10 on a child card and 60 on
+  an institutional card
+- Run the nightly overdue run, which publishes the due-in-3-days and overdue events and moves loans 42 days overdue to
+  *presumed lost*
+- Publish loan events: due in 3 days, overdue on day 1, 7 and 14, returned and lost
+- Raise and cancel late, replacement and damage charges in the city payment service
+- Lend *unchecked* loans at the desk while `membership` cannot be reached, and re-check them once it answers
+- Keep the desk worklist of presumed-lost loans and of re-checked loans whose card may not borrow
+- Deliver copy-state changes, events and charges to the other components through one ordered outbox
+
+### The loan record
+
+A loan holds its loan id, copy barcode, card number, checkout branch and channel, checkout date, due date, renewal
+count, return date and branch, and state, and no other patron data: no name, address or title. Its state is *open*,
+*returned*, *presumed lost* or *lost*.
+
+| **Rule** | **What It Says** | **Why** |
+| --- | --- | --- |
+| Loan period | 21 days for every card kind | One rule is simpler to explain at the desk and to test than one per kind |
+| Renewals | At most two, each to 21 days from the day of renewal | Every channel follows the same rules |
+| Renewal refused | While the title has an open reservation, while the card may not borrow now, or once the loan is more than 7 days overdue | Reserved titles must reach the next patron; a short grace avoids desk visits |
+| Return | At any branch, at the desk, at a kiosk or in a book drop; the first scan closes the loan | Patrons need not travel to the branch they borrowed from |
+| Book drop | Dated to the last day the branch was open before the scan | Patrons are not charged for nights nobody could scan the drop |
+| Late fee | 0.20 per opening day overdue, capped at 6.00 per copy, raised once at return, never on child or institutional cards | One charge per loan keeps payment traffic small |
+| Presumed lost | 42 days overdue; the loan goes to the home branch's desk worklist | Only librarians set copies lost |
+| Lost | When a librarian marks the copy lost; a replacement charge of the copy's replacement price plus 5.00 | The charge matches what the copy costs to replace |
+| Found within a year | The loan becomes returned, the replacement charge is cancelled, the late fee stays up to the cap | Patrons who find a book should be encouraged to bring it back |
+| Damage | Judged only at the desk; a damage charge of at most the replacement price | A kiosk cannot judge damage |
+
+Unpaid fees never block borrowing; only the overdue and lost rules of `membership` suspend a card. Damaged copies
+returned at a kiosk are caught at shelving and handled at the desk within 3 days. A scan of a copy with no open loan
+changes nothing in `lending` and shows the librarian the copy's current state, so double scans and stray copies never
+create or close loans. How long closed loans are kept is set by ADR-6; see
+[Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
+
+### Neighbours
+
+- **`membership`:** asked at every checkout and renewal whether the card may borrow now; receives the day-14 overdue,
+  returned and lost events
+- **`catalogue`:** asked for the copy at checkout and for its replacement price; told to set the copy on loan, in
+  transit or on shelf; tells `lending` when a librarian marks a copy lost, in repair or withdrawn
+- **`notifier`:** receives the loan events and delivers the reminders among them
+- **City payment service:** the external platform where `lending` raises and cancels charges; see
+  [Context and scope](03-context-and-scope.md#city-payment-service)
+- **`patron-portal`:** shows a signed-in patron's open loans and renews them through the same `lending` operation as
+  the desk and kiosks, also for a guardian-linked account; it never checks out
+- **Patrons and librarians:** patrons check out and return copies and renew loans at kiosks, and drop copies in book
+  drops; librarians do the same at the desk, lend unchecked loans, record damage and work the desk worklist
+
+### When a neighbour is down
+
+A checkout waits on `membership` and then on `catalogue`. Everything after the loan is recorded goes through the
+ordered outbox and never holds up the desk.
+
+- **`membership` unreachable:** kiosks refuse checkouts. The desk may lend after checking the physical card, marking
+  the loan *unchecked*, at most 5 unchecked loans per card per day. When `membership` answers again, `lending` re-checks
+  every unchecked loan and puts those of cards that may not borrow on the desk worklist. A membership outage must not
+  close the desk, nor let a stolen card empty a branch.
+- **`catalogue`, `notifier` or the city payment service unreachable:** `lending` still records checkouts, renewals and
+  returns. The copy is in hand, so the loan record is the truth, and the others catch up from the outbox.
+
+What a renewal does while `membership` is unreachable is not decided; ADR-4 covers only desk checkouts.
+
+## Why lending owns loans
+
+Before ADR-4, nothing recorded who has which copy, until when, and what happens when it comes back late, lost or
+damaged. Giving that to one component lets the desk, the kiosks and the portal follow one set of loan rules. `lending`
+counts open loans, so it enforces the limits; `membership` only answers whether the card may borrow now.
+
+Fees are deliberately left outside: the city already runs a payment platform, so the library builds no ledger, and
+blocking borrowing on unpaid fees was rejected because it would put the payment service on the checkout path.
+
+Copies stay at home. A floating collection, where a copy's home becomes the branch it was returned to, was rejected
+because it drains small branches into the central one. A copy returned elsewhere is therefore *in transit* until a
+librarian scans it at its home branch.
+
+## Notifier
+
+`notifier` turns loan events into reminders for patrons. `lending` decides when a patron is reminded, by publishing the
+due-in-3-days and overdue day 1, 7 and 14 events; `notifier` decides how. It never delivers the same event twice: it
+recognises each event by its loan id, event kind and due date.
+
+An event carries only the loan id, event kind, due date and card number, and `notifier` uses the card number only to
+find the recipient; where it looks up the recipient is part of
+[issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9). A reminder names no card number and
+no barcode, and no title either, for example "1 item is due on 12 March, see the portal". A reminder that someone else
+sees must not reveal what the patron reads, so a title appears only if #9 allows it on purpose.
+
+Letting `lending` send e-mails itself was rejected, because channels and opt-outs belong in one place. Which channels
+`notifier` uses, how patrons opt out, who receives a child's reminders and whether a reminder may name the title are
+decided in [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9).
 
 ## Not yet decided
 
-This question is left to a later issue:
+These questions are left to later issues or still open:
 
-- What `lending` does when `membership` is unreachable, the loan limits per card kind, and how `lending` records a
-  renewal made with a guardian-linked account (issue #4)
+- What a renewal does while `membership` is unreachable (open in ADR-4)
+- How the copy lookup of a checkout works while `catalogue` is unreachable (open in ADR-4)
+- How a returned lost copy's state follows the return, since only a librarian moves a copy from *lost* back to
+  *on shelf* (open in ADR-4)
+- How reservations are placed and served, which the renewal check depends on (issue #8)
+- The channels, opt-outs and recipients of reminders, and whether a reminder may name the title (issue #9)
+
+What is kept of a closed card, a guardian link and a manual suspension is no longer open: ADR-6 sets it, see
+[Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 > **Learn more**
-> The decisions behind this page are architecture decision record (ADR) 3,
+> The decisions behind this page are ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
+> ADR-4,
+> [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
 > ADR-5,
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
+> ADR-6,
+> [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > and ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
 > The requirements are collected in the component specifications of
-> [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md) and
-> [`catalogue`](../specs/components/catalogue.md), and the terms in the [glossary](../../GLOSSARY.md).
+> [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md),
+> [`catalogue`](../specs/components/catalogue.md), [`lending`](../specs/components/lending.md) and
+> [`notifier`](../specs/components/notifier.md), and the terms in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
 
 - See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider, the
-  library staff directory and the regional union catalogue
-- See [Runtime view](06-runtime-view.md) for how a sign-in passes through `patron-portal` and `membership`
+  library staff directory, the regional union catalogue and the city payment service
+- See [Runtime view](06-runtime-view.md) for how a sign-in passes through `patron-portal` and `membership`, and how
+  these building blocks work together when a copy is borrowed and returned, a loan is renewed, and in the nightly
+  overdue run
 - See [Crosscutting concepts](08-crosscutting-concepts.md) for what `membership` keeps of each check, how sign-in
-  works, and the rules on titles, copies and copy states
-- See [Quality requirements](10-quality-requirements.md) for the targets `membership`, `patron-portal` and `catalogue`
-  must meet
+  works, the rules on titles, copies and copy states, the ordered outbox and the privacy of charges
+- See [Quality requirements](10-quality-requirements.md) for the targets `membership`, `patron-portal`, `catalogue` and
+  `lending` must meet

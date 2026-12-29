@@ -1,0 +1,102 @@
+---
+id: lending
+kind: component
+owners:
+  engineering: null
+  runtime: { ops_team: null, ops_head: null, hotline: null }
+---
+
+## User stories
+- **US-1** As a patron, I want to borrow a book at the desk or a kiosk, so that I can take it home for three weeks.
+  - *From:* #4
+- **US-2** As a patron, I want to renew my loan in the portal, so that I can keep reading without a trip to the library.
+  - *From:* #4
+- **US-3** As a patron, I want to return a book at any branch or book drop, so that I can return it where it suits me.
+  - *From:* #4
+- **US-4** As a patron, I want my card unblocked as soon as I return a long-overdue book, so that I can borrow again without a desk visit.
+  - *From:* #4
+- **US-5** As a librarian, I want to lend at the desk while the membership check is down, so that patrons are not sent home.
+  - *From:* #4
+- **US-6** As a librarian, I want to record damage and mark a presumed-lost copy lost, so that the patron is charged fairly and the copy is not offered for loan.
+  - *From:* #4
+- **US-7** As an operations engineer, I want to re-run a failed overdue run at the morning check, so that patrons get each reminder once and the branches open on time.
+  - *From:* #4
+- **US-8** As an operations engineer, I want erasure runs I can re-run safely and see on a dashboard, so that late erasures and backups that did not wait for them are caught at the morning check.
+  - *From:* #6
+
+## Requirements
+- **R-1** `lending` owns loans and is the single source of truth for who has which copy. A loan record holds loan id, copy barcode, card number, checkout branch and channel, checkout date, due date, renewal count, return date and branch, and state (open, returned, presumed lost, lost), and no other patron data.
+  - *Success:* the loan store's schema holds exactly these fields, and no name, address, contact detail or title is stored by `lending`.
+  - *From:* ADR-4
+- **R-2** Checkout at the desk and at kiosks is one operation: ask `membership` whether the card may borrow now, check the limit of 20 open loans on an adult card, 10 on a child card and 60 on an institutional card, look up the copy in `catalogue` (on shelf, or in transit when in hand), record the loan with a due date 21 days ahead, then have `catalogue` set the copy on loan.
+  - *Success:* a test card of each kind is refused at its limit plus one, every loan is due 21 days after checkout, and desk and kiosk give the same result.
+  - *From:* ADR-4
+  - *Satisfies:* borrow-book/R-1
+- **R-3** A loan can be renewed twice, each time to 21 days from the day of renewal, in every channel through one operation; a renewal is refused while the title has an open reservation, while the card may not borrow now, or once the loan is more than 7 days overdue.
+  - *Success:* a third renewal and one test per refusal cause are refused in every channel.
+  - *From:* ADR-4
+  - *Satisfies:* renew-loan/R-1, renew-loan/R-2
+- **R-4** A return at any branch, desk, kiosk or book drop closes the loan at the first scan and records the return branch; `lending` has `catalogue` set the copy on shelf at its home branch or in transit elsewhere; a book-drop return is dated to the last day the branch was open before the scan; a scan of a copy with no open loan changes nothing and shows the copy's current state.
+  - *Success:* a double scan, a stray copy and a return at another branch each behave as stated in a test.
+  - *From:* ADR-4
+  - *Satisfies:* return-book/R-1, return-book/R-2
+- **R-5** `lending` publishes loan events (due in 3 days, overdue on day 1, 7 and 14, returned, lost), each keyed by loan id, event kind and due date, in order per loan; `notifier` delivers the reminders among them and `membership` consumes the day-14, returned and lost events. A presumed-lost loan stays overdue.
+  - *Success:* a test loan produces each event once, a returned event never reaches `membership` before the same loan's day-14 event, and a returned copy lifts the suspension its day-14 event caused.
+  - *From:* ADR-4
+  - *Satisfies:* return-book/R-4
+- **R-6** Fees are charges in `city-payment-service`, raised and cancelled by `lending` against a card number: one late fee per loan at return of 0.20 per opening day overdue, capped at 6.00, never on child or institutional cards; unpaid fees never block borrowing.
+  - *Success:* test returns produce the late fees of return-book/R-3, and a checkout succeeds with `city-payment-service` down and with unpaid charges on the card.
+  - *From:* ADR-4
+  - *Satisfies:* return-book/R-3
+- **R-7** A loan 42 days overdue becomes *presumed lost* and goes to the home branch's desk worklist; when a librarian marks the copy lost in `catalogue`, the loan becomes lost and `lending` raises a replacement charge of the copy's replacement price plus 5.00; a lost copy returned within a year turns its loan into returned, cancels the replacement charge and keeps the late fee up to the cap.
+  - *Success:* a test loan moves to presumed lost on day 42 and appears on the worklist once, marking it lost raises price plus 5.00, and returning it within a year cancels that charge.
+  - *From:* ADR-4
+- **R-8** Damage is judged only at the desk: the librarian closes the loan, sets the copy in repair or withdrawn, and may raise a damage charge up to the copy's replacement price; damaged kiosk returns are handled the same way within 3 days.
+  - *Success:* a damage charge above the replacement price is refused, and no kiosk path raises a damage charge.
+  - *From:* ADR-4
+- **R-9** While `membership` is unreachable, kiosks refuse checkouts and the desk may lend *unchecked* loans after checking the physical card, at most 5 per card per day; unchecked loans are re-checked when `membership` answers, and those of cards that may not borrow go to the desk worklist.
+  - *Success:* as in borrow-book/R-3.
+  - *From:* ADR-4
+  - *Satisfies:* borrow-book/R-3
+- **R-10** While `catalogue`, `notifier` or `city-payment-service` is unreachable, `lending` still records checkouts, renewals and returns, and delivers copy-state changes, events and charges from an ordered outbox, retrying until each is accepted.
+  - *Success:* with each dependency stopped in turn during a test day, no checkout, renewal or return fails, and after recovery every change arrives once and in order.
+  - *From:* ADR-4
+- **R-11** A charge that `lending` raises in `city-payment-service` carries only the loan id, card number, fee kind (late, replacement or damage), amount and date, and no title, author, barcode or branch.
+  - *Success:* no charge in the payment service can be traced to a title without access to `lending`.
+  - *From:* ADR-4
+- **R-12** `lending` logs every checkout, renewal, return and loan state change with loan id, barcode and card number but no other personal data; emits metrics for checkouts, renewals and returns per branch and channel, open and overdue loans by age, unchecked loans, outbox backlog and age, and copies in transit for more than 7 days; and traces every checkout and return through `membership` and `catalogue`.
+  - *Success:* any disputed loan or fee can be explained from logs alone, within the 30-day application-log retention of ADR-6.
+  - *From:* ADR-4, ADR-6
+- **R-13** An alert reaches Library operations when checkout or return errors exceed 5% for 5 minutes, the oldest outbox entry is older than 15 minutes, or the nightly overdue run has not finished by 06:00. The error-rate and outbox alerts go to the on-duty phone during staffed hours (07:00–19:00 on opening days) and wait for the morning check outside them; the overdue-run alert is picked up at the 07:00 morning check, which re-runs a failed run before the branches open. The alerts carry aggregates only, never a card number, barcode or title.
+  - *Success:* no branch stops lending because a dependency is down, and each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title.
+  - *From:* ADR-4
+- **R-14** The nightly overdue run can be re-run safely: each loan event is keyed by loan id, event kind and due date, so no reminder is sent twice, no charge is raised twice and no loan is put on the desk worklist twice.
+  - *Success:* a second overdue run on the same night changes nothing, including the 42-day move to presumed lost.
+  - *From:* ADR-4
+- **R-15** `lending` handles about 1.2 million loans a year and 120,000 open loans, peaks of 20 checkouts and returns per second at 99.5% availability during opening hours, its own part of a checkout within 100 ms at the 95th percentile, and the nightly overdue run within 30 minutes.
+  - *Success:* these hold in a load test at twice the peak.
+  - *From:* ADR-4
+  - *Satisfies:* borrow-book/R-2
+- **R-16** The card number is erased from a returned loan 30 days after return, or, while a charge on that loan is open, on the day the charge is paid or cancelled, leaving an *anonymised loan* with copy, branches, channel and checkout and return month only; a lost or presumed-lost loan keeps its card number for 1 year after it became lost; the *unchecked* marker and its re-check result are dropped 30 days after the re-check.
+  - *Success:* test loans of each kind hold no card number one day after their date, and the charge stays traceable by loan id in `city-payment-service`.
+  - *From:* ADR-6
+- **R-17** `lending` runs one nightly erasure run, after the overdue run and before the nightly backup, that erases and anonymises what fell due under R-16, writes each erasure to the erasure journal (record id, rule, date, never the erased values) and removes journal entries older than 35 days; its application logs are kept 30 days.
+  - *Success:* a test record past its date is erased within 3 days, and a second run on the same night leaves every record and the journal unchanged.
+  - *From:* ADR-6
+- **R-18** After every restore the erasure journal is replayed and the erasure run follows at once, before the desk tooling reopens.
+  - *Success:* each quarterly restore test ends with the journal replayed, the run finished and no erased record back in the restored copy.
+  - *From:* ADR-6
+- **R-19** The erasure run writes one log line with run id, start and end time and counts per rule, no card numbers, and emits metrics for records erased per rule, records past their erasure date and not yet erased, the age of the oldest such record, run duration, when the last successful run finished and when the journal was last replayed; an alert reaches Library operations, picked up at the 07:00 morning check, when the run fails or has not finished by 06:00, when the backup starts at 05:00 while it is still going, or when a record is past its erasure date; these alerts carry counts only, never a card number or record id.
+  - *Success:* the morning check can tell from metrics alone whether last night's run succeeded, and a backup forced at 05:00 during a test run raises the alert, whose text holds no card number or record id.
+  - *From:* ADR-6, ADR-4
+- **R-20** The erasure run handles about 4,000 erasures a night and up to 15,000 within 15 minutes, catches a missed night up without a manual step, and warns the morning check when it takes more than 10 minutes.
+  - *Success:* a load test over a three-night backlog of 45,000 finishes within 15 minutes, repeated whenever an erasure rule changes.
+  - *From:* ADR-6
+- **R-21** At the desk a librarian sees a card's current loans only, after scanning or typing its number; returned loans still carrying the card number are shown only after "patron present" is recorded, end with the card or after 5 minutes idle, and every such look-up goes to the audit log without the loans viewed.
+  - *Success:* a desk session idle for 5 minutes, or one without "patron present", shows no returned loan.
+  - *From:* ADR-6
+
+## Notes
+- The open-reservation check of R-3 depends on the decision on #8; the channels and recipients of reminders on #9.
+- What a renewal does while `membership` is unreachable is not decided by ADR-4 (see renew-loan).
+- `lending` reads a copy's replacement price from `catalogue` (catalogue R-8) when it raises a replacement or damage charge.

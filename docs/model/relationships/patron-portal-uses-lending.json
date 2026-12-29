@@ -1,0 +1,14 @@
+{
+  "unique-id": "patron-portal-uses-lending",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "patron-portal"
+      },
+      "destination": {
+        "node": "lending"
+      }
+    }
+  },
+  "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out."
+}

@@ -1,0 +1,12 @@
+{
+  "unique-id": "librarian-interacts-with-catalogue",
+  "relationship-type": {
+    "interacts": {
+      "actor": "librarian",
+      "nodes": [
+        "catalogue"
+      ]
+    }
+  },
+  "description": "The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf."
+}

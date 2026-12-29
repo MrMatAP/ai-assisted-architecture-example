@@ -81,3 +81,8 @@ link.
     card, and erases each attempt record 24 hours after the attempt or when the card is linked at the desk, whichever
     comes first, as it falls due rather than in the nightly erasure run. Success when a sixth attempt within 24 hours
     is refused in a test and a test attempt record is gone 24 hours after the attempt. *From:* ADR-7
+14. `membership` consumes the overdue day-14, returned and lost events that `lending` publishes, keeps a card suspended
+    while any of its loans is more than 14 days overdue, and lifts the suspension once none is and no other cause holds;
+    a presumed-lost loan still counts as overdue. `membership` alone decides the card state. Success when a test card
+    suspended by a day-14 event is active again right after its only overdue copy is returned or marked lost, without a
+    desk visit. *From:* ADR-4
