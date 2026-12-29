@@ -27,3 +27,7 @@ body:
       multiple: true
       options:
         - "new (propose a label)"
+        - "component::catalogue"
+        - "component::membership"
+        - "component::patron-portal"
+        - "flow::patron-sign-in"
