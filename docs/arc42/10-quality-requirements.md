@@ -3,7 +3,7 @@
 # Quality requirements
 
 This page is for library staff, engineers, testers and the city's privacy and operations people. After reading it, you
-know the quality targets `membership` and `lending` must meet and how each is shown to hold.
+know the quality targets `membership`, `lending` and `patron-portal` must meet and how each is shown to hold.
 
 ## Overview
 
@@ -19,6 +19,11 @@ know the quality targets `membership` and `lending` must meet and how each is sh
 | Late erasure | Caught at the morning check, escalated at 3 days | A test record past its date is erased within 3 days |
 | Erasure capacity | 15,000 erasures within 15 minutes | A three-night backlog of 45,000 finishes within 15 minutes |
 | Desk access | Reading history only with the patron present | An idle or unconfirmed session shows no returned loan |
+| Card-link security | No sixth failed link attempt in 24 hours; a notice for every new link within 5 minutes | A sixth wrong attempt is refused in a test and every new link sends a notice |
+| Guardian view | Open loans and fees of co-signed child cards only | No loan returned before today and nothing of any adult card is shown |
+| Sign-in observability | Every disputed sign-in or link explained without personal data | Explained from logs alone |
+| Provider outage | Banner up automatically when the city identity provider fails | Banner up within 10 minutes of an outage, at any hour the portal is available |
+| Sign-in capacity | 5 sign-ins per second, the library's part 95% within 1 second, 99.5% available 07:00–23:00 | Targets hold in a load test at twice the peak |
 
 ## Quality scenarios
 
@@ -71,6 +76,9 @@ open. Staffed hours are 07:00–19:00 on opening days.
 - **Measure:** No new resident is turned away because of a register outage
 - **Why:** The city resident register is outside the library's control
 
+An outage of the city identity provider raises its own alert, which turns the portal banner on without anyone turning it on by hand;
+see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
+
 ### Capacity and response time
 
 - **Scenario:** At peak, patrons borrow at the desk and in the portal, causing 20 eligibility checks per second
@@ -83,6 +91,68 @@ open. Staffed hours are 07:00–19:00 on opening days.
 > These scenarios are requirements 12 to 16 of architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > also listed in the [membership component specification](../specs/components/membership.md).
+
+## Sign-in
+
+These scenarios test how patrons sign in to `patron-portal`, described in
+[Crosscutting concepts: Authentication and identity](08-crosscutting-concepts.md#authentication-and-identity).
+`patron-sign-in` is the patron sign-in flow, shown step by step in
+[Runtime view: Patron sign-in](06-runtime-view.md#patron-sign-in). The scenarios come from ADR-7, points 17 to 21. A card link is the pairing of a city identity with one library card; a link notice is
+the e-mail sent to the card's address whenever a new card link is made.
+
+### Linking someone else's card is neither guessable nor silent
+
+- **Scenario:** Someone tries card numbers and dates of birth at the first sign-in, or links a card
+- **Response:** `patron-sign-in` refuses a sixth failed link attempt within 24 hours, per city identity or per card,
+  after which the card links only at the desk. Every new card link sends a link notice to the e-mail address on the
+  card within 5 minutes.
+- **Measure:** A sixth wrong attempt within 24 hours is refused in a test, and the patron receives a notice for every
+  new link (ADR-7, point 17)
+- **Why:** Card numbers and birth dates are easy to come by, and a wrong link exposes a patron's reading history
+
+### A guardian sees only what they are liable for
+
+- **Scenario:** A guardian signs in to `patron-portal`
+- **Response:** The portal shows only the open loans and fees of the child cards the guardian co-signs
+- **Measure:** It shows no loan returned before today and nothing of any adult card, including a former child card
+  after its 16th birthday (ADR-7, point 18)
+- **Why:** The guardian needs what they answer for, not the child's reading history
+
+### A failed sign-in is explained without personal data
+
+- **Scenario:** A patron asks why they cannot sign in, or disputes a sign-in or a card link
+- **Response:** `patron-portal` has logged every sign-in, failure, card link, lock and link notice with a hash of the
+  subject identifier or the card number but no name or e-mail address, emits metrics for sign-ins, failures by cause,
+  refused link attempts, provider latency and locked accounts, and traces each sign-in through to `membership`
+- **Measure:** Any disputed sign-in or link can be explained from the logs alone, within the 30 days application logs
+  are kept (ADR-7, point 19; ADR-6, point 13)
+- **Why:** Operations must answer "why can't I sign in" without seeing personal data
+
+### Patrons learn of a provider outage from the library
+
+- **Scenario:** More than 20% of sign-ins fail for 5 minutes, or the city identity provider does not answer for 2
+  minutes
+- **Response:** An alert fires and the portal banner comes on automatically; it goes off when the provider answers
+  again. Library operations raises a ticket with the city's identity service desk at once during staffed hours
+  (07:00–19:00), and at the morning check otherwise.
+- **Measure:** The banner is up within 10 minutes of a provider outage at any hour the portal is available (ADR-7,
+  point 20)
+- **Why:** Patrons should learn of an outage from the library, not by failing, and Library operations has no night
+  on-call to turn the banner on by hand
+
+### Sign-in holds at evening and term-start peaks
+
+- **Scenario:** At peak, patrons sign in at 5 sign-ins per second
+- **Response:** `patron-sign-in` is available 99.5% of the time from 07:00 to 23:00, and the library's part of a
+  sign-in, excluding the city identity provider, completes within 1 second at the 95th percentile
+- **Measure:** These targets hold in a load test at twice the peak, 10 sign-ins per second (ADR-7, point 21)
+- **Why:** Evening and term-start peaks must not lock patrons out
+
+> **Learn more**
+> [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
+> states each requirement with the reason behind it; the
+> [patron sign-in flow specification](../specs/flows/patron-sign-in.md) and the
+> [patron-portal component specification](../specs/components/patron-portal.md) list them too.
 
 ## Privacy and data retention
 
@@ -145,9 +215,10 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 
 ## Related pages
 
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for the privacy, retention and logging rules behind these
-  scenarios
-- See [Building block view](05-building-block-view.md) for why every loan waits on `membership`
-- See [Context and scope](03-context-and-scope.md) for the city resident register
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for the privacy, retention, sign-in and logging rules behind
+  these scenarios
+- See [Building block view](05-building-block-view.md) for why every loan and every sign-in waits on `membership`
+- See [Runtime view](06-runtime-view.md) for sign-in, card linking and a provider outage step by step
+- See [Context and scope](03-context-and-scope.md) for the city resident register and the city identity provider
 - See [Risks and technical debt](11-risks-and-technical-debt.md) for the escalation path and the risks these scenarios
   watch

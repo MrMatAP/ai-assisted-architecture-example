@@ -22,6 +22,8 @@ decides eligibility itself.
   so that I keep borrowing without a new sign-up. *From:* #3
 - As an operations engineer, I want erasure runs I can re-run safely and see on a dashboard, so that late erasures and
   backups that did not wait for them are caught at the morning check. *From:* #6
+- As a librarian, I want to sign in to the desk tooling with my staff account, so that my access ends when I leave the
+  library. *From:* #7
 
 ## Requirements
 

@@ -9,11 +9,22 @@ an active adult card lets its holder act as guardian, and a child card becomes o
 channel and the checkout and return month only. In a small branch, the copy, branch and exact day together can point
 at one person; a month cannot.
 
+**Card link**: the stored pairing of a city identity's subject identifier with exactly one library card number, held by
+`membership`. One identity per card and one card per identity keeps "who is this patron" unambiguous.
+
+**City identity**: a person's account at `city-identity-provider`, either a resident account or a guest account that
+the city issues to anyone with a verified e-mail address. Commuters and teachers who live elsewhere use a guest
+account, so no adult needs a local account.
+
 **Erasure journal**: the list of records erased by the nightly erasure runs, holding only record id, rule and date
 erased, never the erased values. It lets a restore re-apply erasures without becoming a copy of the erased data.
 
 **Guardian**: the adult patron who co-signs a child card and is liable for its loans. A child card is suspended while
 its guardian's card is suspended or closed, so liability is never without a holder.
+
+**Guardian-linked account**: a sign-in for a child card, made of a username and a 6-digit PIN, created and revocable by
+the child's guardian and held by `membership` with the PIN stored only as a salted hash. `city-identity-provider`
+issues no accounts under 16, yet children want to see and renew their own loans.
 
 **Library card**: the membership of one patron, of one kind (resident, commuter, child or institutional) and in one
 state (active, suspended, expired or closed). The kind fixes the eligibility check and the state says whether the

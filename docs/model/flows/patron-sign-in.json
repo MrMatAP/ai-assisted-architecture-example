@@ -1,0 +1,25 @@
+{
+  "unique-id": "patron-sign-in",
+  "name": "Patron sign-in",
+  "description": "A patron signs in to the patron portal with their city identity and reaches the cards they answer for: their own through its card link, child and institutional cards through being named on them in membership.",
+  "transitions": [
+    {
+      "description": "The patron chooses to sign in at the portal.",
+      "relationship-unique-id": "patron-interacts-with-patron-portal",
+      "sequence-number": 1,
+      "direction": "source-to-destination"
+    },
+    {
+      "description": "The portal sends the patron to the city identity provider and receives the subject identifier, display name and verified e-mail address.",
+      "relationship-unique-id": "patron-portal-uses-city-identity-provider",
+      "sequence-number": 2,
+      "direction": "source-to-destination"
+    },
+    {
+      "description": "The portal asks membership for the card link of the subject identifier and the cards naming it as guardian or responsible teacher; at the first sign-in it links a card by card number and date of birth and membership sends the link notice.",
+      "relationship-unique-id": "patron-portal-uses-membership",
+      "sequence-number": 3,
+      "direction": "source-to-destination"
+    }
+  ]
+}

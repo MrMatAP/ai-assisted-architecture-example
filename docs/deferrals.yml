@@ -10,6 +10,3 @@
 - finding: AIA-E006 ADR-6 catalogue
   issue: 5
   reason: "ADR-6 only sets the 30-day retention of catalogue's application logs; catalogue itself is introduced by the decision on #5 (pull request #11)."
-- finding: AIA-E006 ADR-6 patron-portal
-  issue: 7
-  reason: "ADR-6 changes what patron-portal shows and the opt-in reading history it keeps; patron-portal itself is introduced by the decision on #7."
