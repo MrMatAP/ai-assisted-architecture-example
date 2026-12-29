@@ -1,0 +1,14 @@
+{
+  "unique-id": "catalogue-imports-titles",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "catalogue"
+      },
+      "destination": {
+        "node": "regional-union-catalogue"
+      }
+    }
+  },
+  "description": "Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run."
+}

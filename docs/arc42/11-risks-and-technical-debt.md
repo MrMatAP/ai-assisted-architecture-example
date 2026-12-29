@@ -3,7 +3,8 @@
 # Risks and Technical Debt
 
 This section is for architects, Library operations and the privacy expert. It names the known risks, what keeps each in
-check, and who acts when it happens.
+check, who acts when it happens, and what is still open. Open deferrals, when there are any, are generated from
+`docs/deferrals.yml`.
 
 ## Risks
 
@@ -36,17 +37,60 @@ What keeps it in check (ADR-6, points 20, 24 and 25):
 - Erasure runs are load-tested to finish a three-night backlog within 15 minutes, and the morning check is warned when a
   run takes more than 10 minutes
 
+### Copies exist only in the catalogue
+
+The library's copies, with their barcodes, home branches, shelf marks (where a copy stands on the shelves) and states,
+exist only in `catalogue`. The regional union catalogue holds titles but no copies, so losing `catalogue`'s data cannot
+be repaired by a fresh import. `catalogue` needs backups of its own.
+
+**Open:** ADR-6 sets the nightly backups and quarterly restore tests for patron data, but no decision yet says how often
+`catalogue` is backed up or how quickly it must be restored.
+
+### The regional union catalogue is outside our control
+
+Every title except local titles comes from the union catalogue. It can be unavailable, deliver an incomplete run, or
+drop and merge many records at once. Several measures limit the effect:
+
+- Each nightly import applies completely or not at all, so a failed run leaves the previous titles in place
+- A failed import never blocks a checkout or a return
+- An import never deletes a copy; a title that an import drops or merges keeps its copies and is flagged for a
+  librarian
+- Library operations are alerted when the last successful import is more than 36 hours old or one import flags more
+  than 1% of titles
+
+What remains: a wrong imported field stays wrong in Library lending until the union catalogue corrects it, because
+imported fields are never edited locally. A large import change also creates work for librarians, who resolve the
+flagged titles.
+
+### Copy history can outlive the logs
+
+The state history of a copy is reconstructed from logs, which are kept 30 days (ADR-6, point 12). Older history comes
+from `catalogue`'s own records instead.
+
+**Open:** how long `catalogue` keeps its own state history is not yet decided. Copy state changes with barcode and time
+could be joined with `lending`'s loans to rebuild what a patron read, so the period needs the privacy expert.
+
+### Returns at another branch are undecided
+
+Each copy has exactly one home branch, and there is no state for a copy that is between branches. Whether a copy can
+be returned at a branch other than its home branch, and whether an *in transit* state is needed for that, is open in
+[issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4), "How is a loan recorded and
+returned?".
+
 ## Technical debt
 
 None recorded.
 
 > **Learn more**
 > [ADR-6: Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md)
-> explains why the backup does not wait for the erasure runs however late they are.
+> explains why the backup does not wait for the erasure runs however late they are. The Consequences of
+> [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
+> and the union catalogue.
 
 ## Related pages
 
 - See [Crosscutting Concepts](08-crosscutting-concepts.md#backups-and-restores) for how backups and restores handle
-  erased records.
+  erased records, and [the current copy states](08-crosscutting-concepts.md#one-owner-for-copy-state)
 - See [Quality Requirements](10-quality-requirements.md#late-erasures-are-caught-and-escalated) for the tests behind
-  these alerts.
+  these alerts, and the alerting and observability targets of `catalogue`
+- See [Context and Scope](03-context-and-scope.md) for the role of the regional union catalogue
