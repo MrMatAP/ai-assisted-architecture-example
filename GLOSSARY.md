@@ -9,12 +9,17 @@ an active adult card lets its holder act as guardian, and a child card becomes o
 channel and the checkout and return month only. In a small branch, the copy, branch and exact day together can point
 at one person; a month cannot.
 
+**Branch**: a library location that holds copies; each copy has exactly one home branch.
+
 **Card link**: the stored pairing of a city identity's subject identifier with exactly one library card number, held by
 `membership`. One identity per card and one card per identity keeps "who is this patron" unambiguous.
 
 **City identity**: a person's account at `city-identity-provider`, either a resident account or a guest account that
 the city issues to anyone with a verified e-mail address. Commuters and teachers who live elsewhere use a guest
 account, so no adult needs a local account.
+
+**Copy**: one physical item of a title, identified by a unique barcode and belonging to one home branch. Every loan
+refers to a copy, never to a title. The desk scanner reads barcodes, so every loan needs one unambiguous item.
 
 **Erasure journal**: the list of records erased by the nightly erasure runs, holding only record id, rule and date
 erased, never the erased values. It lets a restore re-apply erasures without becoming a copy of the erased data.
@@ -30,8 +35,15 @@ issues no accounts under 16, yet children want to see and renew their own loans.
 state (active, suspended, expired or closed). The kind fixes the eligibility check and the state says whether the
 patron may borrow now.
 
+**Local title**: a title a librarian creates for an item missing from the union catalogue, flagged as local and replaced
+by the union record when one appears, matched by International Standard Book Number (ISBN) or by a librarian, and
+keeping its copies. Donations and local pamphlets must still be lendable.
+
 **Patron**: a person or institution holding a valid library card. Borrowing rights attach to the card, so one term
 covers people and schools alike.
 
 **Reading history**: the returned loans that still carry a card number. The term names what the retention rules of
 ADR-6 protect, as distinct from loan statistics.
+
+**Title**: a bibliographic work in one edition, identified by its regional union catalogue record id (or ISBN for a
+local title), with author, title, edition and subjects. Patrons look for titles, so search and display work on titles.

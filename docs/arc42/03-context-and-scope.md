@@ -3,8 +3,10 @@
 # Context and scope
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
-which systems outside the library the lending system relies on to decide who may borrow and who is signing in, what
-passes between them and what stays outside the library's control.
+which systems outside the lending system it relies on: the city resident register, to decide who may borrow, the
+regional union catalogue, for the titles it lends, and the city identity provider and the library staff directory, to
+know who is signing in. You know what passes between them and the lending system, and what stays outside the library's
+control.
 
 ## Business context
 
@@ -17,7 +19,7 @@ The same person later opens the patron portal to renew a book. They do not get a
 them to the city identity provider, where they sign in with the account they already hold with the city, and the
 portal then shows the loans of their card.
 
-The library relies on three systems it does not build:
+The library relies on four systems it does not build:
 
 - **City resident register.** The city's authoritative source of residency, used so that the desk and the portal apply
   the same rule rather than each librarian judging residency case by case as the desk does today
@@ -25,6 +27,13 @@ The library relies on three systems it does not build:
   for adults
 - **Library staff directory.** The library's own directory of staff accounts, used to sign librarians in to the desk
   tooling
+- **Regional union catalogue.** The region's bibliographic catalogue, used so that titles are maintained once for the
+  region rather than by each library
+
+What the person then borrows is described at two levels. A *title* is a work in one edition, with author, title,
+edition and subjects. Patrons search for titles. A *copy* is one physical item of a title, with its own barcode and one
+home *branch*. The desk lends copies, and librarians maintain them. The lending system keeps both titles and copies, but
+they come from different places.
 
 ### City resident register
 
@@ -88,6 +97,24 @@ Librarians do not sign in with their city identity. The desk tooling signs them 
 over OpenID Connect, and their role in the desk tooling comes from their groups in the directory. Staff accounts and the
 process for staff who leave already live in the directory, so a librarian's access ends when they leave the library.
 
+### Regional union catalogue
+
+The regional union catalogue is the bibliographic catalogue maintained for the region. It supplies every title except
+local titles. `catalogue`, the part of the lending system that owns titles and copies, imports its titles once a night,
+and each run either applies completely or not at all.
+
+The union catalogue is outside the library's control. Its records are maintained regionally, so a wrong author or a
+missing subject is corrected there and not in the lending system. Imported fields are never edited locally, and the next
+nightly import would overwrite such an edit anyway. The union catalogue holds no copies.
+
+### Librarians and patrons
+
+Librarians maintain the library's own holdings. They add and change copies, mark them as in repair, lost or withdrawn,
+and put them back on shelf. When an item such as a donation or a local pamphlet is missing from the union catalogue,
+a librarian creates a *local title* for it so that it can still be lent. Patrons look for titles and see which branches
+hold a copy of a title on the shelf. Librarians and patrons are in the model, but their use of `catalogue` is not yet,
+so the generated context diagram does not show it.
+
 ## Scope
 
 The lending system has these parts so far:
@@ -99,6 +126,14 @@ The lending system has these parts so far:
   they may act on.
 - **`lending`**, the part that handles loans, asks `membership` whether a patron may borrow now.
 
+`catalogue` decides what can be lent:
+
+- **Inside the lending system:** copies with their barcodes, home branches, shelf marks (where a copy stands on the
+  shelves) and states, and local titles, which exist only here; and imported titles, held read-only and replaced only
+  by the nightly import
+- **Outside the lending system:** maintaining and correcting the bibliographic records of titles, which happens in the
+  regional union catalogue
+
 Not yet decided:
 
 - What `lending` does when `membership` is unreachable, the loan limits per card kind, and how `lending` records a
@@ -107,13 +142,19 @@ Not yet decided:
 > **Learn more**
 > The decisions behind this page are architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
+> ADR-5,
+> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > and ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
+> The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
 
-- See [Building block view](05-building-block-view.md) for what `membership` and `patron-portal` own
+- See [Building block view](05-building-block-view.md) for what `membership` and `patron-portal` own, and for the
+  `catalogue` component that imports titles and owns copies
 - See [Runtime view](06-runtime-view.md) for how a patron signs in and links a card
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for how register data is kept private and how sign-in works
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for how register and commuter-proof data are kept private,
+  how sign-in works, and [how imported and local titles are handled](08-crosscutting-concepts.md#imported-titles-are-read-only)
 - See [Quality requirements](10-quality-requirements.md) for retention, alerting, capacity and sign-in targets
-- See [Risks and technical debt](11-risks-and-technical-debt.md) for the dependence on the city identity provider
+- See [Risks and technical debt](11-risks-and-technical-debt.md) for the dependence on the city identity provider and
+  what depending on the union catalogue means

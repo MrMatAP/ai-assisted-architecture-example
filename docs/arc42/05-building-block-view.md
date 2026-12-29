@@ -3,8 +3,9 @@
 # Building block view
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know why
-one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, what it owns, and
-what `patron-portal` and the rest of the lending system may ask of it.
+one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, and another,
+`catalogue`, owns titles, copies and their states; what each owns, and what `patron-portal` and the rest of the lending
+system may ask of them.
 
 ## Membership
 
@@ -102,6 +103,39 @@ The price is a dependency: `lending` makes one eligibility call to `membership` 
 reads, and on the library staff directory for librarians' sign-in. `patron-portal` depends on the city identity
 provider; see [Context and scope](03-context-and-scope.md).
 
+## Catalogue
+
+`catalogue` owns titles, copies and copy states. It is their single source of truth.
+
+### Responsibilities
+
+- Import titles nightly from the regional union catalogue, all-or-nothing per run
+- Keep local titles and replace each one with the union record when one appears, keeping its copies
+- Let librarians add, change and withdraw copies: barcode, home branch, shelf mark (where the copy stands on the
+  shelves) and state
+- Accept state changes from `lending` at checkout and return, and from librarians
+- Look up a copy by its barcode, and show patrons which branches hold a copy of a title on the shelf
+- Log every copy state change and report metrics on copies and imports
+
+`catalogue` does not edit imported fields, and it never deletes a copy because an import dropped or merged its title.
+It keeps the copies and flags the title for a librarian instead.
+
+### Neighbours
+
+- **Regional union catalogue:** the external source of titles, read by the nightly import. This is the only
+  relationship `catalogue` has in the model so far.
+- **`lending`:** calls `catalogue` at checkout and return. It is not yet part of the model; how a loan is recorded and
+  returned is still open in [issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4).
+- **Librarians:** the only people with a write path for copies. Patrons and other components have no write path, apart
+  from the state changes `lending` makes.
+
+## Why one owner of copy state
+
+`catalogue` is the only writer of a copy's state; `lending` changes it only by calling `catalogue` at checkout and at
+return. If both `lending` and `catalogue` could write a copy's state, the desk and the portal could disagree about
+whether a copy is available. [One owner for copy state](08-crosscutting-concepts.md#one-owner-for-copy-state) gives
+the full reasoning.
+
 ## Not yet decided
 
 This question is left to a later issue:
@@ -112,16 +146,20 @@ This question is left to a later issue:
 > **Learn more**
 > The decisions behind this page are architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
+> ADR-5,
+> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > and ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
-> The requirements are collected in the component specifications of [membership](../specs/components/membership.md)
-> and [patron-portal](../specs/components/patron-portal.md), and the terms in the [glossary](../../GLOSSARY.md).
+> The requirements are collected in the component specifications of
+> [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md) and
+> [`catalogue`](../specs/components/catalogue.md), and the terms in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
 
-- See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider and the
-  library staff directory
+- See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider, the
+  library staff directory and the regional union catalogue
 - See [Runtime view](06-runtime-view.md) for how a sign-in passes through `patron-portal` and `membership`
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for what `membership` keeps of each check and how sign-in
-  works
-- See [Quality requirements](10-quality-requirements.md) for the targets `membership` and `patron-portal` must meet
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for what `membership` keeps of each check, how sign-in
+  works, and the rules on titles, copies and copy states
+- See [Quality requirements](10-quality-requirements.md) for the targets `membership`, `patron-portal` and `catalogue`
+  must meet

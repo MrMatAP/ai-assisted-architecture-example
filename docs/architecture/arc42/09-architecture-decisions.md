@@ -5,10 +5,11 @@
 | ADR | Title | Date | Status |
 |---|---|---|---|
 | [ADR-3](../../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md) | Library cards of four kinds, owned by membership, decide who may borrow | 2026-12-28 | Accepted |
+| [ADR-5](../../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) | The catalogue owns titles, copies and their states | 2026-12-28 | Accepted |
 | [ADR-6](../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md) | Patron data is kept for fixed periods and erased nightly | 2026-12-28 | Accepted |
 
 [← Crosscutting Concepts](08-crosscutting-concepts.md) · [Contents](../index.md) · [Quality Requirements →](10-quality-requirements.md)
 
 ---
 
-*Architecture v1.0.5. Generated from the sources; do not edit.*
+*Architecture v1.0.7. Generated from the sources; do not edit.*
