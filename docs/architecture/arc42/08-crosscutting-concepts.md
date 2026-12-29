@@ -5,9 +5,10 @@
 # Crosscutting concepts
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
-what `membership` keeps of the checks that decide who may borrow, how long patron data is kept and how it is erased,
-who may see a patron's reading history, and how logs explain a block without holding personal data. You also know the
-rules that apply wherever titles and copies appear.
+what `membership` keeps of the checks that decide who may borrow, how patrons, children and librarians sign in and
+which cards each reaches, how logs explain a block or a failed sign-in without holding personal data, how long patron
+data is kept and how it is erased, and who may see a patron's reading history. You also know the rules that apply
+wherever titles and copies appear.
 
 ## Privacy of eligibility data
 
@@ -46,17 +47,136 @@ A card shows at most one register result or commuter proof. Each record is kept 
 it or the card closes. What is kept of a closed card and of a guardian link is described under
 [Privacy and data retention](#privacy-and-data-retention).
 
+> **Learn more**
+> The decision behind this section is architecture decision record (ADR) 3,
+> [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md).
+
+## Authentication and identity
+
+A teacher who lives outside the city opens the patron portal. She signs in with a guest account at the city identity
+provider, and the portal shows her own commuter card and her school's institutional card. She never chose a library
+password, and the library learned only her subject identifier, display name and e-mail address. Her guest account
+rests on an assumption the city has still to confirm in writing (ADR-7, point 2); see
+[Risks and technical debt](11-risks-and-technical-debt.md#commuters-can-sign-in-only-if-the-city-issues-guest-accounts).
+
+The principle behind it: the library keeps no passwords for adult patrons. Each group signs in where its accounts
+already live, and `membership` decides which cards a signed-in person may act on (ADR-7).
+
+| **Who** | **Signs In With** | **Into** |
+| --- | --- | --- |
+| Adult patron, guardian, responsible teacher | Their city identity at the city identity provider | `patron-portal` |
+| Child under 16 | A guardian-linked account (username and personal identification number, PIN) held by `membership` | `patron-portal` |
+| Librarian | Their staff account in the library staff directory | The desk tooling |
+
+### City identity
+
+A city identity is a person's account at the city identity provider: a resident account, or a guest account the city
+issues to anyone with a verified e-mail address. Commuters and teachers who live elsewhere use a guest account. That
+the city issues guest accounts to non-residents at no cost and without a residency check is an assumption still to be
+confirmed in writing (ADR-7, point 2); see
+[Risks and technical debt](11-risks-and-technical-debt.md#commuters-can-sign-in-only-if-the-city-issues-guest-accounts).
+`patron-portal` signs them in with OpenID Connect, using the authorization code flow with Proof Key for Code Exchange
+(PKCE), and keeps no passwords for adults. Building library passwords was rejected because the city already runs and
+secures these accounts, and the library would have to secure and reset passwords itself.
+
+### Minimal claims
+
+From the city identity provider the library takes only three things: the subject identifier, the display name and the
+verified e-mail address. The subject identifier is the provider's identifier for the person's account. Nothing else is needed to link and greet the patron, and less data is less to protect.
+
+### Which cards a person reaches
+
+A signed-in person reaches a card in one of two ways:
+
+- **Through a card link.** A card link pairs one city identity's subject identifier with exactly one library card
+  number, held by `membership`. One identity per card and one card per identity keeps "who is this patron"
+  unambiguous.
+- **By being named on the card.** A guardian reaches each child card they co-sign, and a responsible teacher reaches
+  their school's institutional card, because `membership` names them on it. They never get a second card link, so a
+  teacher who also holds a resident card still has one card link.
+
+A guardian sees a child card's open loans and fees, because they are liable for them, and no returned loans: they need
+what they answer for, not the child's reading history. On the day the child card becomes an adult card, the guardian
+loses all access to it.
+
+### Linking a card safely
+
+Card numbers and birth dates are easy to come by, and a wrong link exposes a patron's reading history. Linking is
+therefore limited and never silent:
+
+- A card link is made at the first sign-in only when the card number and date of birth match an active card with an
+  e-mail address on record. Other cards link at the desk.
+- After 5 failed attempts within 24 hours, per city identity or per card, the card links only at the desk. `membership`
+  records each attempt with the keyed hash of the card number and of the subject identifier only, never the date of
+  birth entered, and erases it 24 hours after the attempt or when the card is linked at the desk, whichever comes first.
+  It erases each record as it falls due, not in the nightly erasure run, which could not meet the 24 hours.
+- Every new card link sends a notice to the e-mail address on the card, with the date and time and how to report a
+  link the patron did not make. The desk removes a reported link the same day.
+
+Linking by e-mail address was rejected because e-mail addresses change and are not on every card. A notice by letter
+for cards without an e-mail address was rejected because it would arrive days after the link.
+
+### Guardian-linked accounts
+
+The city identity provider issues no accounts to anyone under 16, yet children want to see and renew their own loans.
+A guardian-linked account fills this gap: a username and a 6-digit PIN, created and
+revoked by the child's guardian and held by `membership`, which stores the PIN only as a salted hash.
+
+- The child may view loans, renew and search, but never change personal data or link cards; the guardian stays in
+  charge of the card
+- The child sees the card's open loans and open fees, never returned loans: the guardian can reset the PIN at any
+  time and so could see whatever the account shows, and a child card is never offered an opted-in history (ADR-6,
+  point 3)
+- While the child card is suspended, the account can still sign in but only reads, so the child can still see what is
+  due and return it
+- Five wrong PINs lock the account for 15 minutes, and only the guardian or the desk resets the PIN, so a 6-digit PIN
+  cannot be guessed by trying
+- The account closes on the day the child card becomes an adult card, and the teenager then links their own city
+  identity
+
+### Librarians
+
+Librarians sign in to the desk tooling with the library staff directory over OpenID Connect, never with a city
+identity, and their role comes from their directory groups. Staff accounts and the process for staff who leave already
+live in the directory.
+
+### Sessions
+
+A portal session ends after 30 minutes idle or 8 hours in total. On the library's public terminals it ends after 5
+minutes idle, because strangers share them.
+
+> **Learn more**
+> [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
+> gives each rule with its reason and the options that were rejected.
+
 ## Logging and observability without personal data
 
-When a patron disputes a block, Library operations needs to explain it from the logs alone. `membership` therefore:
+When a patron disputes a block or asks "why can't I sign in", Library operations needs to explain it from the logs
+alone, without seeing personal data.
+
+`membership`:
 
 - Logs every state change of a card with its cause, the actor and the card number, and no other personal data
 - Emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out file
 - Traces every eligibility check
 
-Application logs are kept 30 days, so a block is explained from logs alone within that time; older disputes are
-explained from the retained records (see [Retention periods](#retention-periods)). The alerts built on these metrics are
-described in [Quality requirements](10-quality-requirements.md#alerting-without-night-on-call).
+`patron-portal`:
+
+- Logs every sign-in, failure, card link, refused link attempt, lock and link notice with a keyed hash (HMAC) of the
+  subject identifier and of the card number. Both are short and predictable, so a plain hash could be reversed by
+  trying every value; the key is kept outside the log store, where no one who reads the logs can read it.
+- Never logs a name, e-mail address, date of birth, PIN or client IP address, nor the card number, subject identifier
+  or guardian-linked username in clear (guardians often use the child's name). A log sample of every event type is
+  checked for these fields in the test suite.
+- To find a patron's events, operations has the key holder's tooling hash the card number the patron gives.
+- Emits metrics for sign-ins, failures by cause, refused link attempts, provider latency and locked accounts
+- Traces each sign-in through to `membership`
+
+Application logs are kept 30 days, so a block, a sign-in or a card link is explained from logs alone within that time;
+older disputes are explained from the retained records (see [Retention periods](#retention-periods)). The alerts built
+on these metrics are described in [Quality requirements](10-quality-requirements.md#alerting-without-night-on-call),
+and the sign-in alert in
+[Patrons learn of a provider outage from the library](10-quality-requirements.md#patrons-learn-of-a-provider-outage-from-the-library).
 
 ## Titles and copies
 
@@ -140,9 +260,13 @@ changes with barcode and time could be joined with `lending`'s loans to rebuild 
 > **Learn more**
 > The decisions behind these sections are architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
-> and ADR-5,
+> for the logging of `membership`; ADR-7,
+> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
+> for the logging of `patron-portal`; and ADR-5,
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
-> with its rejected alternatives. The exact terms are in the [glossary](../../GLOSSARY.md).
+> with its rejected alternatives. The 30-day retention comes from
+> [ADR-6](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md). The exact terms are in the
+> [glossary](../../GLOSSARY.md).
 
 ## Privacy and data retention
 
@@ -179,6 +303,10 @@ The same idea, a fixed period tied to a purpose, applies to all patron data:
 | Audit log of reading-history look-ups | 1 year | 12 |
 | Erasure journal entries | 35 days | 18 |
 | Backups | 35 days | 20 |
+
+A failed card-link attempt, kept in `membership` with hashed identifiers only, is erased 24 hours after the attempt or
+when the card is linked at the desk, whichever comes first (ADR-7, point 4; see
+[Linking a card safely](#linking-a-card-safely)).
 
 A few rules shape these periods:
 
@@ -233,6 +361,10 @@ again from the register.
 Each channel shows a patron's data to a different person, under different conditions:
 
 - **Patron in `patron-portal`:** sees their card record, open loans, open charges and, if opted in, their own history
+- **Guardian in `patron-portal`:** sees the open loans and fees of each child card they co-sign, never its returned
+  loans, and nothing of it once it becomes an adult card (ADR-7)
+- **Child with a guardian-linked account in `patron-portal`:** sees the open loans and open fees of their own card,
+  never its returned loans; from 16 they link their own city identity and may opt in to a history (ADR-7)
 - **Librarian at the desk:** sees a card's current loans only (open loans, unchecked loans, open charges), after
   scanning or typing its number
 - **Librarian with the patron present:** sees the card's reading history only while the patron stands at the desk and
@@ -258,14 +390,15 @@ audited.
 
 ## Related pages
 
-- See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file, and the
-  regional union catalogue
-- See [Building block view](05-building-block-view.md) for card kinds and states, and for the `catalogue` component
-  that applies the rules on titles and copies
-- See [Quality requirements](10-quality-requirements.md) for how these rules are tested, including erasure, restore and
-  desk access
-- See [Risks and technical debt](11-risks-and-technical-debt.md) for what can still go wrong with late erasures and
-  forced backups, and what remains open about copies
+- See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file, the city
+  identity provider, the library staff directory and the regional union catalogue
+- See [Building block view](05-building-block-view.md) for card kinds and states, what `patron-portal` shows, and the
+  `catalogue` component that applies the rules on titles and copies
+- See [Runtime view](06-runtime-view.md) for sign-in, card linking and a provider outage step by step
+- See [Quality requirements](10-quality-requirements.md) for how these rules are tested, including sign-in, erasure,
+  restore and desk access
+- See [Risks and technical debt](11-risks-and-technical-debt.md) for what can still go wrong with sign-in, late
+  erasures and forced backups, and what remains open about copies
 
 *No controls or discipline labels on elements.*
 
@@ -273,4 +406,4 @@ audited.
 
 ---
 
-*Architecture v1.0.7. Generated from the sources; do not edit.*
+*Architecture v1.0.8. Generated from the sources; do not edit.*

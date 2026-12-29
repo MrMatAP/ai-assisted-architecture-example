@@ -39,6 +39,51 @@ What keeps it in check (ADR-6, points 20, 24 and 25):
 - Erasure runs are load-tested to finish a three-night backlog within 15 minutes, and the morning check is warned when a
   run takes more than 10 minutes
 
+### Patron sign-in depends on the city identity provider
+
+Adult patrons, guardians and responsible teachers can sign in to `patron-portal` only through the city identity
+provider, which the library does not run or control. While it is down, they cannot see or renew their loans online.
+
+What keeps it in check (ADR-7, points 15 and 20):
+
+- `patron-portal` keeps offering catalogue search without sign-in, children keep signing in with their guardian-linked
+  accounts, and the desk is unaffected because librarians sign in with the library staff directory
+- An alert fires when more than 20% of sign-ins fail for 5 minutes or the provider does not answer for 2 minutes, and
+  the portal banner comes on automatically, within 10 minutes of an outage at any hour
+- Library operations raises a ticket with the city's identity service desk at once during staffed hours (07:00–19:00),
+  and at the morning check otherwise
+
+The library can tell patrons of an outage, but cannot shorten it.
+
+### Commuters can sign in only if the city issues guest accounts
+
+Commuters and teachers who live outside the city have no resident account with the city. ADR-7 assumes that the city
+issues guest accounts to non-residents with a verified e-mail address, at no cost and without a residency check. This
+is not yet confirmed.
+
+What keeps it in check (ADR-7, point 2):
+
+- The assumption is to be confirmed in writing with the city identity service, and hand-off of `patron-portal` waits
+  for that confirmation
+- If the city does not confirm it, a new issue decides how commuters sign in
+
+If the city does not confirm it, commuters (about 8% of today's cardholders) and responsible teachers who live outside
+the city have no way to sign in to the portal until the new issue is decided.
+
+### A card is linked by someone else
+
+A card link rests on the card number and date of birth, which are easy to come by. A wrong link would show a stranger
+the patron's loans and reading history.
+
+What keeps it in check (ADR-7, points 3 to 5 and 17):
+
+- A link is made only to an active card with an e-mail address on record; other cards link at the desk
+- After 5 failed attempts within 24 hours, per city identity or per card, the card links only at the desk
+- Every new card link sends a notice to the e-mail address on the card within 5 minutes, and the desk removes a
+  reported link the same day
+
+Cards without an e-mail address, and cards locked after failed attempts, add desk work at first.
+
 ### Copies exist only in the catalogue
 
 The library's copies, with their barcodes, home branches, shelf marks (where a copy stands on the shelves) and states,
@@ -85,7 +130,9 @@ None recorded.
 
 > **Learn more**
 > [ADR-6: Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md)
-> explains why the backup does not wait for the erasure runs however late they are. The Consequences of
+> explains why the backup does not wait for the erasure runs however late they are.
+> [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
+> explains why sign-in relies on the city identity provider and how card linking is guarded. The Consequences of
 > [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
 > and the union catalogue.
 
@@ -93,8 +140,12 @@ None recorded.
 
 - See [Crosscutting Concepts](08-crosscutting-concepts.md#backups-and-restores) for how backups and restores handle
   erased records, and [the current copy states](08-crosscutting-concepts.md#one-owner-for-copy-state)
+- See [Crosscutting Concepts](08-crosscutting-concepts.md#authentication-and-identity) for how patrons, children and
+  librarians sign in
 - See [Quality Requirements](10-quality-requirements.md#late-erasures-are-caught-and-escalated) for the tests behind
-  these alerts, and the alerting and observability targets of `catalogue`
+  the erasure alerts, and the alerting and observability targets of `catalogue`
+- See [Quality Requirements](10-quality-requirements.md#sign-in) for the tests behind the sign-in alert and card-link
+  limits
 - See [Context and Scope](03-context-and-scope.md) for the role of the regional union catalogue
 
 | Finding | Issue | Reason |
@@ -102,10 +153,9 @@ None recorded.
 | `AIA-E006 ADR-3 lending` | #4 | ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on |
 | `AIA-E006 ADR-6 lending` | #4 | ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4. |
 | `AIA-E006 ADR-6 city-payment-service` | #4 | ADR-6 only relies on charges staying traceable by loan id in city-payment-service; the external system is introduced by the decision on #4. |
-| `AIA-E006 ADR-6 patron-portal` | #7 | ADR-6 changes what patron-portal shows and the opt-in reading history it keeps; patron-portal itself is introduced by the decision on #7. |
 
 [← Quality Requirements](10-quality-requirements.md) · [Contents](../index.md) · [Glossary →](12-glossary.md)
 
 ---
 
-*Architecture v1.0.7. Generated from the sources; do not edit.*
+*Architecture v1.0.8. Generated from the sources; do not edit.*

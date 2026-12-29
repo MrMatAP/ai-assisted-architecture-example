@@ -11,6 +11,12 @@
       "description": "Owns titles, copies and copy states and is their single source of truth; imports titles nightly from the regional union catalogue."
     },
     {
+      "unique-id": "city-identity-provider",
+      "node-type": "system",
+      "name": "City identity provider",
+      "description": "The city's OpenID Connect provider for resident and guest accounts, outside the library's control. Issues no accounts under 16; the library takes only the subject identifier, display name and verified e-mail address from it."
+    },
+    {
       "unique-id": "city-resident-register",
       "node-type": "system",
       "name": "City resident register",
@@ -23,16 +29,28 @@
       "description": "Library staff at the desk. Issues library cards, checks commuter proof and suspends cards or lifts suspensions by hand with a recorded reason."
     },
     {
+      "unique-id": "library-staff-directory",
+      "node-type": "system",
+      "name": "Library staff directory",
+      "description": "The library's directory of staff accounts and groups, with its own leavers process. Signs librarians in over OpenID Connect; directory groups give their role in the desk tooling."
+    },
+    {
       "unique-id": "membership",
       "node-type": "system",
       "name": "Membership",
-      "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file."
+      "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file. Holds card links to city identities, guardian-linked accounts with salted PIN hashes and failed link attempts, and sends the notice of every new card link."
     },
     {
       "unique-id": "patron",
       "node-type": "actor",
       "name": "Patron",
       "description": "A person or institution holding a valid library card. Borrowing rights attach to the card, so one actor covers residents, commuters, children and schools."
+    },
+    {
+      "unique-id": "patron-portal",
+      "node-type": "system",
+      "name": "Patron portal",
+      "description": "Where patrons, guardians, responsible teachers and children with a guardian-linked account see and renew their loans. Signs patrons in through the city identity provider, keeps no passwords, and offers catalogue search without sign-in while the provider is down."
     },
     {
       "unique-id": "regional-union-catalogue",
@@ -44,7 +62,8 @@
   "adrs": [
     "docs/adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md",
     "docs/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md",
-    "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md"
+    "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md",
+    "docs/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md"
   ],
   "relationships": [
     {
@@ -86,6 +105,90 @@
         }
       },
       "description": "Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file."
+    },
+    {
+      "unique-id": "membership-uses-library-staff-directory",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "membership"
+          },
+          "destination": {
+            "node": "library-staff-directory"
+          }
+        }
+      },
+      "description": "The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups.",
+      "protocol": "HTTPS"
+    },
+    {
+      "unique-id": "patron-interacts-with-patron-portal",
+      "relationship-type": {
+        "interacts": {
+          "actor": "patron",
+          "nodes": [
+            "patron-portal"
+          ]
+        }
+      },
+      "description": "Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in."
+    },
+    {
+      "unique-id": "patron-portal-uses-city-identity-provider",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "patron-portal"
+          },
+          "destination": {
+            "node": "city-identity-provider"
+          }
+        }
+      },
+      "description": "The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address.",
+      "protocol": "HTTPS"
+    },
+    {
+      "unique-id": "patron-portal-uses-membership",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "patron-portal"
+          },
+          "destination": {
+            "node": "membership"
+          }
+        }
+      },
+      "description": "The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs.",
+      "protocol": "HTTPS"
+    }
+  ],
+  "flows": [
+    {
+      "unique-id": "patron-sign-in",
+      "name": "Patron sign-in",
+      "description": "A patron signs in to the patron portal with their city identity and reaches the cards they answer for: their own through its card link, child and institutional cards through being named on them in membership.",
+      "transitions": [
+        {
+          "description": "The patron chooses to sign in at the portal.",
+          "relationship-unique-id": "patron-interacts-with-patron-portal",
+          "sequence-number": 1,
+          "direction": "source-to-destination"
+        },
+        {
+          "description": "The portal sends the patron to the city identity provider and receives the subject identifier, display name and verified e-mail address.",
+          "relationship-unique-id": "patron-portal-uses-city-identity-provider",
+          "sequence-number": 2,
+          "direction": "source-to-destination"
+        },
+        {
+          "description": "The portal asks membership for the card link of the subject identifier and the cards naming it as guardian or responsible teacher; at the first sign-in it links a card by card number and date of birth and membership sends the link notice.",
+          "relationship-unique-id": "patron-portal-uses-membership",
+          "sequence-number": 3,
+          "direction": "source-to-destination"
+        }
+      ]
     }
   ]
 }
