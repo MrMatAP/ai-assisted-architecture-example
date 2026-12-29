@@ -5,6 +5,12 @@
   "description": "An invented example of a city library's lending system: patrons borrow books through a portal backed by catalogue, membership and lending services, with fee payments, reminders and sign-in through the city's identity provider.",
   "nodes": [
     {
+      "unique-id": "catalogue",
+      "node-type": "system",
+      "name": "Catalogue",
+      "description": "Owns titles, copies and copy states and is their single source of truth; imports titles nightly from the regional union catalogue."
+    },
+    {
       "unique-id": "city-resident-register",
       "node-type": "system",
       "name": "City resident register",
@@ -27,13 +33,34 @@
       "node-type": "actor",
       "name": "Patron",
       "description": "A person or institution holding a valid library card. Borrowing rights attach to the card, so one actor covers residents, commuters, children and schools."
+    },
+    {
+      "unique-id": "regional-union-catalogue",
+      "node-type": "system",
+      "name": "Regional union catalogue",
+      "description": "External bibliographic catalogue maintained regionally; the source of imported titles. Holds no copies."
     }
   ],
   "adrs": [
     "docs/adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md",
+    "docs/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md",
     "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md"
   ],
   "relationships": [
+    {
+      "unique-id": "catalogue-imports-titles",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "catalogue"
+          },
+          "destination": {
+            "node": "regional-union-catalogue"
+          }
+        }
+      },
+      "description": "Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run."
+    },
     {
       "unique-id": "librarian-interacts-with-membership",
       "relationship-type": {

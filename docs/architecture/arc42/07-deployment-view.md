@@ -8,4 +8,4 @@
 
 ---
 
-*Architecture v1.0.5. Generated from the sources; do not edit.*
+*Architecture v1.0.7. Generated from the sources; do not edit.*
