@@ -5,6 +5,7 @@
 | ADR | Title | Date | Status |
 |---|---|---|---|
 | [ADR-3](../../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md) | Library cards of four kinds, owned by membership, decide who may borrow | 2026-12-28 | Accepted |
+| [ADR-4](../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md) | Lending owns loans, lent for 21 days and returned at any branch | 2026-12-29 | Accepted |
 | [ADR-5](../../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) | The catalogue owns titles, copies and their states | 2026-12-28 | Accepted |
 | [ADR-6](../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md) | Patron data is kept for fixed periods and erased nightly | 2026-12-28 | Accepted |
 | [ADR-7](../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md) | Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory | 2026-12-28 | Accepted |
@@ -13,4 +14,4 @@
 
 ---
 
-*Architecture v1.0.10. Generated from the sources; do not edit.*
+*Architecture v1.0.11. Generated from the sources; do not edit.*

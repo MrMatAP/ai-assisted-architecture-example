@@ -15,7 +15,7 @@ check, who acts when it happens, and what is still open. Open deferrals, when th
 A record kept past its erasure date breaks the retention rules. There is no night on-call, so a failed or late run is
 first seen at the morning check, Library operations' check at 07:00.
 
-What keeps it in check (ADR-6, point 24):
+What keeps it in check, under point 24 of architecture decision record (ADR) 6:
 
 1. An alert reaches Library operations when an erasure run fails or has not finished by 06:00, or when a record is past
    its erasure date
@@ -117,12 +117,71 @@ from `catalogue`'s own records instead.
 **Open:** how long `catalogue` keeps its own state history is not yet decided. Copy state changes with barcode and time
 could be joined with `lending`'s loans to rebuild what a patron read, so the period needs the privacy expert.
 
-### Returns at another branch are undecided
+### Every checkout depends on membership and catalogue
 
-Each copy has exactly one home branch, and there is no state for a copy that is between branches. Whether a copy can
-be returned at a branch other than its home branch, and whether an *in transit* state is needed for that, is open in
-[issue #4](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/4), "How is a loan recorded and
-returned?".
+A checkout waits on `membership` and then on `catalogue`, so their response times bound the desk. Of their outages,
+only a `membership` outage reaches the desk, which then switches to unchecked loans. ADR-4 says a `catalogue` outage
+does not stop checkouts, but not how the copy is looked up then (see Open below); `catalogue` catches up from the
+outbox. The other neighbours of `lending`, `notifier` and the city payment service, are never on the checkout path.
+
+What keeps it in check (ADR-4, points 20, 21 and 24):
+
+- While `catalogue`, `notifier` or the city payment service is unreachable, `lending` still records checkouts,
+  renewals and returns, and delivers copy-state changes, events and charges from its ordered outbox once they answer
+- An alert reaches Library operations when the oldest outbox entry is older than 15 minutes, or when checkout or return
+  errors exceed 5% for 5 minutes. The error-rate and outbox alerts go to the on-duty phone during staffed hours
+  (07:00–19:00 on opening days) and wait for the morning check outside them.
+- While `membership` is down, the desk switches to *unchecked* loans, described below
+
+**Open:** what a renewal does while `membership` is unreachable is not decided. ADR-4 covers desk checkouts only, and
+the renewal flow must settle it before hand-off. How the copy lookup of a checkout works while `catalogue` is
+unreachable is not settled either.
+
+### Unchecked loans can go to cards that may not borrow
+
+While `membership` is down, kiosks refuse checkouts and the desk lends after checking the physical card. Such a loan
+is marked *unchecked*, and the card behind it may in fact be suspended, closed or stolen.
+
+What keeps it in check (ADR-4, point 20):
+
+- One card gets at most 5 unchecked loans a day, so a stolen card cannot empty a branch
+- When `membership` answers again, `lending` re-checks every unchecked loan and puts those of cards that may not borrow
+  on the desk worklist
+- The metrics of `lending` count unchecked loans
+
+### The city payment service is outside our control
+
+Fees live in the city payment service, which belongs to the city. It can be down, and it must not learn what residents
+read.
+
+What keeps it in check (ADR-4, points 11, 13, 21 and 22):
+
+- Unpaid fees never block borrowing, so the payment service is never on the checkout path
+- Charges wait in the ordered outbox while the service is down and are delivered once it answers
+- A charge carries only loan id, card number, fee kind, amount and date, never the title, author, barcode or branch
+
+**Open:** ADR-6 erases the card number from a returned loan on the day its open charge is paid or cancelled, but no
+decision says how `lending` learns that a charge in the payment service has been paid.
+
+### Copies can stay in transit
+
+A copy returned at a branch other than its home branch stays *in transit* until a librarian scans it on arrival at its
+home branch. If that scan is missed, the copy stays in transit.
+
+What keeps it in check: `lending` reports copies in transit for more than 7 days in its metrics (ADR-4, point 23).
+No alert and no owner for that number has been decided.
+
+### What is still open about loans
+
+ADR-4 leaves these to later decisions:
+
+- **Reservations.** A renewal is refused while the title has an open reservation, but how reservations are placed and
+  served is decided in [issue #8](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/8).
+- **Reminders.** `lending` only publishes the loan events. Which channels `notifier` uses, how patrons opt out and who
+  receives a child's reminders are decided in
+  [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9).
+- **A lost copy that comes back.** Its loan becomes returned, but only a librarian moves a copy from *lost* back to
+  *on shelf*, and ADR-4 does not say how the copy's state follows the return.
 
 ## Technical debt
 
@@ -134,7 +193,9 @@ None recorded.
 > [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
 > explains why sign-in relies on the city identity provider and how card linking is guarded. The Consequences of
 > [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
-> and the union catalogue.
+> and the union catalogue, and those of
+> [ADR-4](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md) of the risks about loans and
+> their dependencies.
 
 ## Related pages
 
@@ -145,17 +206,17 @@ None recorded.
 - See [Quality Requirements](10-quality-requirements.md#late-erasures-are-caught-and-escalated) for the tests behind
   the erasure alerts, and the alerting and observability targets of `catalogue`
 - See [Quality Requirements](10-quality-requirements.md#sign-in) for the tests behind the sign-in alert and card-link
-  limits
-- See [Context and Scope](03-context-and-scope.md) for the role of the regional union catalogue
+  limits, and [the lending alerts](10-quality-requirements.md#alerting-without-night-on-call)
+- See [Context and Scope](03-context-and-scope.md) for the role of the regional union catalogue and the city payment
+  service
+- See [Runtime View](06-runtime-view.md) for the loan flows these risks touch, and
+  [Building Block View](05-building-block-view.md#when-a-neighbour-is-down) for what `lending` does when a neighbour is
+  down
 
-| Finding | Issue | Reason |
-|---|---|---|
-| `AIA-E006 ADR-3 lending` | #4 | ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4. |
-| `AIA-E006 ADR-6 lending` | #4 | ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4. |
-| `AIA-E006 ADR-6 city-payment-service` | #4 | ADR-6 only relies on charges staying traceable by loan id in city-payment-service; the external system is introduced by the decision on #4. |
+*No open deferrals.*
 
 [← Quality Requirements](10-quality-requirements.md) · [Contents](../index.md) · [Glossary →](12-glossary.md)
 
 ---
 
-*Architecture v1.0.10. Generated from the sources; do not edit.*
+*Architecture v1.0.11. Generated from the sources; do not edit.*
