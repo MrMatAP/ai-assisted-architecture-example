@@ -155,7 +155,7 @@ count, return date and branch, and state, and no other patron data: no name, add
 Unpaid fees never block borrowing; only the overdue and lost rules of `membership` suspend a card. Damaged copies
 returned at a kiosk are caught at shelving and handled at the desk within 3 days. A scan of a copy with no open loan
 changes nothing in `lending` and shows the librarian the copy's current state, so double scans and stray copies never
-create or close loans. How long closed loans are kept is set by ADR-6; see
+create or close loans. How long closed loans are kept is set by architecture decision record (ADR) 6; see
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 ### Neighbours
@@ -167,9 +167,9 @@ create or close loans. How long closed loans are kept is set by ADR-6; see
 - **`notifier`:** receives the loan events and delivers the reminders among them
 - **City payment service:** the external platform where `lending` raises and cancels charges; see
   [Context and scope](03-context-and-scope.md#city-payment-service)
-- **Patrons and librarians:** patrons check out, renew and return at kiosks and drop copies in book drops; librarians
-  do the same at the desk, lend unchecked loans, record damage and work the desk worklist. Patrons also renew in
-  `patron-portal`, which is not yet part of the model.
+- **Patrons and librarians:** patrons check out and return copies and renew loans at kiosks, and drop copies in book
+  drops; librarians do the same at the desk, lend unchecked loans, record damage and work the desk worklist. Patrons
+  also renew loans in `patron-portal`, which is not yet part of the model.
 
 ### When a neighbour is down
 
@@ -213,6 +213,9 @@ decided in [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-exampl
 These questions are left to later issues or still open:
 
 - What a renewal does while `membership` is unreachable (open in ADR-4)
+- How the copy lookup of a checkout works while `catalogue` is unreachable (open in ADR-4)
+- How a returned lost copy's state follows the return, since only a librarian moves a copy from *lost* back to
+  *on shelf* (open in ADR-4)
 - How a child and a responsible teacher sign in, and with it `patron-portal` (issue #7)
 - How reservations are placed and served, which the renewal check depends on (issue #8)
 - The channels, opt-outs and recipients of reminders (issue #9)
@@ -221,7 +224,7 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 > **Learn more**
-> The decisions behind this page are architecture decision record (ADR) 3,
+> The decisions behind this page are ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > ADR-4,
 > [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),

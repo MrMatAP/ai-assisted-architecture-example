@@ -271,7 +271,7 @@ A few rules shape these periods:
   so free text about a patron does not outlive its purpose.
 
 Disputes older than the 30 days of application logs are explained from the retained records: the card's state history,
-the loan record and the charge by its loan id in `city-payment-service`. Where another decision promises that a case
+the loan record and the charge by its loan id in the city payment service. Where another decision promises that a case
 can be explained from logs alone, that promise holds within the 30 days.
 
 ### Nightly erasure runs

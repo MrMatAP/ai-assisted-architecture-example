@@ -23,8 +23,8 @@ home *branch*. The desk lends copies, and librarians maintain them. Library lend
 they come from different places.
 
 The person borrows a copy at the desk or at a self-service kiosk for 21 days, and may bring it back to any branch. If
-it comes back late, lost or damaged, the fee is not kept by the library: it becomes a charge in the city's payment
-platform, which the patron pays there.
+it comes back late or damaged, or is lost, the fee is not kept by the library: it becomes a charge in the city's
+payment platform, which the patron pays there.
 
 ### City resident register
 
@@ -94,11 +94,11 @@ Librarians maintain the library's own holdings. They add and change copies, set 
 price, mark copies as in repair, lost or withdrawn, and put them back on shelf, including copies that arrive back at
 their home branch after a return elsewhere. When an item such as a donation or a local pamphlet is missing from the
 union catalogue, a librarian creates a *local title* for it so that it can still be lent. At the desk, librarians check
-out, renew and return copies, judge damage and work the desk worklist.
+out and return copies, renew loans, judge damage and work the desk worklist.
 
-Patrons check out, renew and return copies themselves at self-service kiosks, and return copies through book drops,
-which are scanned when the branch next opens. They renew loans in the portal, and look for titles and see which
-branches hold a copy on the shelf.
+Patrons check out and return copies and renew loans themselves at self-service kiosks, and return copies through book
+drops, which are scanned when the branch next opens. They renew loans in the portal, and look for titles and see
+which branches hold a copy on the shelf.
 
 The generated context diagram shows librarians using `membership`, `lending` and `catalogue`, and patrons using
 `lending`. It does not yet show patrons searching `catalogue`, nor `patron-portal`, which is introduced by the decision
@@ -123,7 +123,8 @@ applies the same rules at the desk, at kiosks and in the portal. `lending` asks 
   that drive reminders and suspensions, and which fees are raised and when
 - **Outside Library lending:** fee balances and payment, which belong to the city payment service
 
-What is kept of a closed card, a guardian link and a manual suspension is set by ADR-6; see
+What is kept of a closed card, a guardian link and a manual suspension is set by architecture decision record (ADR) 6;
+see
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 Not yet decided:
@@ -133,12 +134,14 @@ Not yet decided:
 - Through which channels patrons are reminded and notified (issue #9)
 
 > **Learn more**
-> The decisions behind this page are architecture decision record (ADR) 3,
+> The decisions behind this page are ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > ADR-4,
 > [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
-> and ADR-5,
-> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md).
+> ADR-5,
+> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
+> and ADR-6,
+> [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md).
 > The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages

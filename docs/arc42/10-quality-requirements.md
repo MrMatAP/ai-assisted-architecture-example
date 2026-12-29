@@ -62,7 +62,7 @@ know the quality targets `membership`, `catalogue` and `lending` must meet and h
   data, emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out
   file, and traces every eligibility check
 - **Measure:** Each state change can be traced to its cause from logs alone, within the 30 days application logs are
-  kept (ADR-6, point 13)
+  kept under point 13 of architecture decision record (ADR) 6
 - **Why:** Operations needs to explain any block a patron disputes
 
 ### Alerting without night on-call
@@ -221,7 +221,7 @@ morning check unless the desk is open.
   through its loan id
 
 > **Learn more**
-> The `membership` scenarios are requirements 12 to 16 of architecture decision record (ADR) 3,
+> The `membership` scenarios are requirements 12 to 16 of ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > also listed in the [membership component specification](../specs/components/membership.md). The `catalogue`
 > scenarios come from ADR-5,

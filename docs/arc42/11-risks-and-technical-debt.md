@@ -13,7 +13,7 @@ check, who acts when it happens, and what is still open. Open deferrals, when th
 A record kept past its erasure date breaks the retention rules. There is no night on-call, so a failed or late run is
 first seen at the morning check, Library operations' check at 07:00.
 
-What keeps it in check (ADR-6, point 24):
+What keeps it in check, under point 24 of architecture decision record (ADR) 6:
 
 1. An alert reaches Library operations when an erasure run fails or has not finished by 06:00, or when a record is past
    its erasure date
@@ -73,9 +73,9 @@ could be joined with `lending`'s loans to rebuild what a patron read, so the per
 ### Every checkout depends on membership and catalogue
 
 A checkout waits on `membership` and then on `catalogue`, so their response times bound the desk. Of their outages,
-only a `membership` outage reaches the desk, which then switches to unchecked loans. A `catalogue` outage does not
-stop checkouts: `catalogue` catches up from the outbox. The other neighbours of `lending`, `notifier` and the city
-payment service, are never on the checkout path.
+only a `membership` outage reaches the desk, which then switches to unchecked loans. ADR-4 says a `catalogue` outage
+does not stop checkouts, but not how the copy is looked up then (see Open below); `catalogue` catches up from the
+outbox. The other neighbours of `lending`, `notifier` and the city payment service, are never on the checkout path.
 
 What keeps it in check (ADR-4, points 20, 21 and 24):
 
