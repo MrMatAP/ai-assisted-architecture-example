@@ -8,7 +8,7 @@
       "unique-id": "catalogue",
       "node-type": "system",
       "name": "Catalogue",
-      "description": "Owns titles, copies and copy states and is their single source of truth; imports titles nightly from the regional union catalogue."
+      "description": "Owns titles, copies, copy states and each copy's replacement price and is their single source of truth; mirrors the states on loan, in transit and on shelf that lending sets, and imports titles nightly from the regional union catalogue."
     },
     {
       "unique-id": "city-identity-provider",
@@ -17,10 +17,25 @@
       "description": "The city's OpenID Connect provider for resident and guest accounts, outside the library's control. Issues no accounts under 16; the library takes only the subject identifier, display name and verified e-mail address from it."
     },
     {
+      "unique-id": "city-payment-service",
+      "node-type": "system",
+      "name": "City payment service",
+      "description": "The city's payment platform, outside the library's control. Holds fee balances against card numbers and takes payment; lending raises and cancels charges in it.",
+      "metadata": {
+        "external": true
+      }
+    },
+    {
       "unique-id": "city-resident-register",
       "node-type": "system",
       "name": "City resident register",
       "description": "The city's authoritative register of residents, outside the library's control. Answers residency queries and publishes a nightly file of residents who moved out of the city."
+    },
+    {
+      "unique-id": "lending",
+      "node-type": "system",
+      "name": "Lending",
+      "description": "Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service and delivers all of it to the other services through an ordered outbox."
     },
     {
       "unique-id": "librarian",
@@ -39,6 +54,12 @@
       "node-type": "system",
       "name": "Membership",
       "description": "Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file. Holds card links to city identities, guardian-linked accounts with salted PIN hashes and failed link attempts, and sends the notice of every new card link."
+    },
+    {
+      "unique-id": "notifier",
+      "node-type": "system",
+      "name": "Notifier",
+      "description": "Delivers reminders to patrons from the loan events lending publishes; decides how a patron is reminded, while lending decides when."
     },
     {
       "unique-id": "patron",
@@ -61,6 +82,7 @@
   ],
   "adrs": [
     "docs/adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md",
+    "docs/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md",
     "docs/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md",
     "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md",
     "docs/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md"
@@ -79,6 +101,114 @@
         }
       },
       "description": "Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run."
+    },
+    {
+      "unique-id": "catalogue-reports-lost-copies-to-lending",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "catalogue"
+          },
+          "destination": {
+            "node": "lending"
+          }
+        }
+      },
+      "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge."
+    },
+    {
+      "unique-id": "lending-publishes-loan-events-to-membership",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "lending"
+          },
+          "destination": {
+            "node": "membership"
+          }
+        }
+      },
+      "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue."
+    },
+    {
+      "unique-id": "lending-publishes-loan-events-to-notifier",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "lending"
+          },
+          "destination": {
+            "node": "notifier"
+          }
+        }
+      },
+      "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise."
+    },
+    {
+      "unique-id": "lending-raises-charges-in-city-payment-service",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "lending"
+          },
+          "destination": {
+            "node": "city-payment-service"
+          }
+        }
+      },
+      "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date."
+    },
+    {
+      "unique-id": "lending-uses-catalogue",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "lending"
+          },
+          "destination": {
+            "node": "catalogue"
+          }
+        }
+      },
+      "description": "Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox."
+    },
+    {
+      "unique-id": "lending-uses-membership",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "lending"
+          },
+          "destination": {
+            "node": "membership"
+          }
+        }
+      },
+      "description": "Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again."
+    },
+    {
+      "unique-id": "librarian-interacts-with-catalogue",
+      "relationship-type": {
+        "interacts": {
+          "actor": "librarian",
+          "nodes": [
+            "catalogue"
+          ]
+        }
+      },
+      "description": "The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf."
+    },
+    {
+      "unique-id": "librarian-interacts-with-lending",
+      "relationship-type": {
+        "interacts": {
+          "actor": "librarian",
+          "nodes": [
+            "lending"
+          ]
+        }
+      },
+      "description": "At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans."
     },
     {
       "unique-id": "librarian-interacts-with-membership",
@@ -122,6 +252,18 @@
       "protocol": "HTTPS"
     },
     {
+      "unique-id": "patron-interacts-with-lending",
+      "relationship-type": {
+        "interacts": {
+          "actor": "patron",
+          "nodes": [
+            "lending"
+          ]
+        }
+      },
+      "description": "At a self-service kiosk the patron checks out, renews and returns copies, and drops copies in a book drop for return at the first scan."
+    },
+    {
       "unique-id": "patron-interacts-with-patron-portal",
       "relationship-type": {
         "interacts": {
@@ -149,6 +291,20 @@
       "protocol": "HTTPS"
     },
     {
+      "unique-id": "patron-portal-uses-lending",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "patron-portal"
+          },
+          "destination": {
+            "node": "lending"
+          }
+        }
+      },
+      "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out."
+    },
+    {
       "unique-id": "patron-portal-uses-membership",
       "relationship-type": {
         "connects": {
@@ -165,6 +321,33 @@
     }
   ],
   "flows": [
+    {
+      "unique-id": "borrow-book",
+      "name": "Borrow book",
+      "description": "A patron checks out a copy at a self-service kiosk, or a librarian at the desk; lending records the loan for 21 days.",
+      "transitions": [
+        {
+          "description": "Scan the card and the copy at a kiosk or at the desk",
+          "relationship-unique-id": "patron-interacts-with-lending",
+          "sequence-number": 1
+        },
+        {
+          "description": "Ask whether the card may borrow now",
+          "relationship-unique-id": "lending-uses-membership",
+          "sequence-number": 2
+        },
+        {
+          "description": "Look up the copy by barcode, on shelf or in transit",
+          "relationship-unique-id": "lending-uses-catalogue",
+          "sequence-number": 3
+        },
+        {
+          "description": "Record the loan, then have catalogue set the copy on loan through the outbox",
+          "relationship-unique-id": "lending-uses-catalogue",
+          "sequence-number": 4
+        }
+      ]
+    },
     {
       "unique-id": "patron-sign-in",
       "name": "Patron sign-in",
@@ -187,6 +370,60 @@
           "relationship-unique-id": "patron-portal-uses-membership",
           "sequence-number": 3,
           "direction": "source-to-destination"
+        }
+      ]
+    },
+    {
+      "unique-id": "renew-loan",
+      "name": "Renew loan",
+      "description": "A patron renews a loan in the patron portal, through a guardian-linked account, at a kiosk or at the desk; lending extends it to 21 days from today, at most twice.",
+      "transitions": [
+        {
+          "description": "Ask to renew a loan in the portal",
+          "relationship-unique-id": "patron-interacts-with-patron-portal",
+          "sequence-number": 1
+        },
+        {
+          "description": "Renew through the one lending operation every channel uses",
+          "relationship-unique-id": "patron-portal-uses-lending",
+          "sequence-number": 2
+        },
+        {
+          "description": "Ask whether the card may borrow now",
+          "relationship-unique-id": "lending-uses-membership",
+          "sequence-number": 3
+        }
+      ]
+    },
+    {
+      "unique-id": "return-book",
+      "name": "Return book",
+      "description": "A copy is returned at any branch, at the desk, at a kiosk or in a book drop; lending closes the loan at the first scan and the copy goes back on shelf or in transit to its home branch.",
+      "transitions": [
+        {
+          "description": "Scan the copy at a kiosk, at the desk or from the book drop",
+          "relationship-unique-id": "patron-interacts-with-lending",
+          "sequence-number": 1
+        },
+        {
+          "description": "Close the loan and have catalogue set the copy on shelf, or in transit when returned away from its home branch",
+          "relationship-unique-id": "lending-uses-catalogue",
+          "sequence-number": 2
+        },
+        {
+          "description": "Publish the returned event so that membership can lift a suspension",
+          "relationship-unique-id": "lending-publishes-loan-events-to-membership",
+          "sequence-number": 3
+        },
+        {
+          "description": "Raise the late fee once, if the loan was overdue",
+          "relationship-unique-id": "lending-raises-charges-in-city-payment-service",
+          "sequence-number": 4
+        },
+        {
+          "description": "Scan a copy in transit back on shelf when it arrives at its home branch",
+          "relationship-unique-id": "librarian-interacts-with-catalogue",
+          "sequence-number": 5
         }
       ]
     }

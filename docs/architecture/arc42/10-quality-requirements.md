@@ -28,6 +28,13 @@ hold.
 | Late erasure | Caught at the morning check, escalated at 3 days | A test record past its date is erased within 3 days |
 | Erasure capacity | 15,000 erasures within 15 minutes | A three-night backlog of 45,000 finishes within 15 minutes |
 | Desk access | Reading history only with the patron present | An idle or unconfirmed session shows no returned loan |
+| Loan capacity | About 1.2 million loans a year and 120,000 open loans, 20 checkouts and returns per second, 99.5% available | Targets hold in a load test at twice the peak |
+| Checkout time | 95% of `lending`'s own part of a checkout within 100 ms, and of whole desk checkouts within 600 ms | Targets hold in a load test at twice the peak |
+| Lending resilience | Checkouts, renewals and returns go on while `catalogue`, `notifier` or the city payment service is down; the desk lends unchecked loans while `membership` is down | No branch stops lending because a dependency is down |
+| Lending alerting | Alert on over 5% checkout or return errors for 5 minutes, an outbox entry over 15 minutes old, or an overdue run unfinished at 06:00 | Each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title |
+| Overdue run | Finishes within 30 minutes and can be re-run safely | A second overdue run on the same night changes nothing |
+| Charge privacy | A charge carries loan id, card number, fee kind, amount and date only | No charge can be traced to a title without access to `lending` |
+| Loan observability | Every checkout, renewal, return and loan state change logged with loan id, barcode and card number, and no other personal data | Any disputed loan or fee is explained from logs alone, within the 30 days logs are kept |
 | Card-link security | No sixth failed link attempt in 24 hours; a notice for every new link within 5 minutes | A sixth wrong attempt is refused in a test and every new link sends a notice |
 | Guardian view | Open loans and fees of co-signed child cards only | No returned loan and nothing of any adult card is shown |
 | Child view | Open loans and fees of the child's own card only | A guardian-linked sign-in shows no returned loan |
@@ -65,18 +72,19 @@ hold.
   data, emits metrics for active cards by kind, suspensions, register-check failures and the age of the last move-out
   file, and traces every eligibility check
 - **Measure:** Each state change can be traced to its cause from logs alone, within the 30 days application logs are
-  kept (ADR-6, point 13)
+  kept under point 13 of architecture decision record (ADR) 6
 - **Why:** Operations needs to explain any block a patron disputes
 
 ### Alerting without night on-call
 
-Library operations has no night on-call, so an alert outside staffed hours waits for the morning unless the desk is
-open. Staffed hours are 07:00–19:00 on opening days.
+Library operations has no night on-call, so an alert outside staffed hours (07:00–19:00 on opening days) waits for the
+morning check unless the desk is open.
 
 #### A stale move-out file
 
 - **Scenario:** The move-out file is more than 36 hours old
 - **Response:** An alert reaches Library operations, picked up at the morning check if it fires outside staffed hours
+  (07:00–19:00 on opening days)
 - **Why:** Library operations has no night on-call, so the alert waits for the morning unless the desk is open
 
 #### Failing register checks
@@ -87,24 +95,80 @@ open. Staffed hours are 07:00–19:00 on opening days.
 - **Measure:** No new resident is turned away because of a register outage
 - **Why:** The city resident register is outside the library's control
 
-An outage of the city identity provider raises its own alert, which turns the portal banner on without anyone turning it on by hand;
-see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
+#### Checkouts or returns fail
+
+- **Scenario:** More than 5% of checkouts or returns fail for 5 minutes
+- **Response:** An alert reaches Library operations. The alert goes to the on-duty phone during staffed hours
+  (07:00–19:00 on opening days) and waits for the morning check outside them. It carries aggregates only, no card
+  number, barcode or title.
+- **Measure:** The alert fires in a test of its condition, and its text holds no card number, barcode or title
+- **Why:** No branch may stop lending, and operations has no night on-call, so the alert waits for the morning unless
+  the desk is open
+
+#### A dependency is down and the outbox grows
+
+- **Scenario:** `catalogue`, `notifier` or the city payment service is unreachable, and the oldest entry in `lending`'s
+  ordered outbox is older than 15 minutes
+- **Response:** Checkouts, renewals and returns go on, and the waiting changes are retried until each is accepted. An
+  alert reaches Library operations. The alert goes to the on-duty phone during staffed hours (07:00–19:00 on opening
+  days) and waits for the morning check outside them. It carries aggregates only, no card number, barcode or title.
+- **Measure:** With each dependency stopped in turn during a test day, no checkout, renewal or return fails, and after
+  recovery every change arrives once and in order; the alert fires in a test of its condition, and its text holds no
+  card number, barcode or title
+- **Why:** The copy is in hand, so the loan record is the truth and the others catch up
+
+#### Membership is down
+
+- **Scenario:** `membership` cannot answer whether a card may borrow
+- **Response:** Kiosks refuse checkouts, and the desk switches to *unchecked* loans after checking the physical card,
+  at most 5 per card per day. When `membership` answers again, `lending` re-checks the unchecked loans and puts those
+  of cards that may not borrow on the desk worklist.
+- **Measure:** With `membership` down in a test, the desk lends 5 unchecked loans on one card and refuses the sixth
+  that day, a kiosk refuses, and after recovery a suspended test card's unchecked loans appear on the worklist. No
+  branch stops lending because a dependency is down.
+- **Why:** A membership outage must not close the desk, nor let a stolen card empty a branch
+
+#### The overdue run has not finished by 06:00
+
+- **Scenario:** The nightly overdue run has failed, or is still going at 06:00
+- **Response:** An alert reaches Library operations and is picked up at the 07:00 morning check, which re-runs a failed
+  run before the branches open
+- **Measure:** A second overdue run on the same night changes nothing: no reminder is sent twice, no charge is raised
+  twice, and the 42-day move to *presumed lost* happens once, so no loan is on the desk worklist twice
+- **Why:** Operations has no night on-call, so the morning check must be able to repeat a run without harm. Paging a
+  night on-call was rejected, because a re-run at 07:00 still finishes before the branches open.
+
+An outage of the city identity provider raises its own alert, which turns the portal banner on without anyone turning
+it on by hand; see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
 
 ### Capacity and response time
 
-- **Scenario:** At peak, patrons borrow at the desk and in the portal, causing 20 eligibility checks per second
+- **Scenario:** At peak, patrons borrow at the desk and at kiosks and renew in every channel, causing 20 eligibility
+  checks per second
 - **Response:** `membership` serves about 60,000 cards, is available 99.5% of opening hours and answers 95% of
   eligibility checks within 300 ms
 - **Measure:** These targets hold in a load test at twice the peak, 40 checks per second
-- **Why:** Every loan at the desk and in the portal waits on this check
+- **Why:** Every checkout and every renewal waits on this check
 
 ### A checkout at the desk feels instant
 
-- **Scenario:** A librarian scans a copy's barcode at the desk during a busy hour
-- **Response:** `catalogue` answers the copy lookup by barcode
-- **Measure:** 95% of lookups answer within 200 ms, even at peak load
+- **Scenario:** A librarian scans a card and a copy's barcode at the desk during a busy hour
+- **Response:** `membership` answers the eligibility check within 300 ms, `catalogue` answers the copy lookup by
+  barcode within 200 ms, and `lending` does its own part within 100 ms
+- **Measure:** At the 95th percentile, `lending`'s own part takes at most 100 ms and the whole desk checkout at most
+  600 ms, at peaks of 20 checkouts and returns per second; 95% of copy lookups answer within 200 ms. These hold in a
+  load test at twice the peak.
 - **Why:** Checkout calls `membership` and `catalogue` one after the other, so each call has to be fast for the desk to
   feel instant
+
+### Lending carries the loans at peak load
+
+- **Scenario:** A busy year at all branches, with checkouts and returns at their peak rate
+- **Response:** `lending` handles about 1.2 million loans a year and 120,000 open loans, takes peaks of 20 checkouts
+  and returns per second, is available 99.5% of opening hours, and finishes the nightly overdue run within 30 minutes
+- **Measure:** These targets hold in a load test at twice the peak
+- **Why:** The overdue run comes first in the night, before the erasure runs and the backup, so it must keep to its
+  30 minutes
 
 ### The catalogue carries the whole collection at peak load
 
@@ -127,6 +191,7 @@ see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-pr
 - **Scenario:** The last successful import is more than 36 hours old, or a single import flags more than 1% of titles
   for a librarian
 - **Response:** An alert reaches Library operations, picked up at the morning check if it fires outside staffed hours
+  (07:00–19:00 on opening days); see [Alerting without night on-call](#alerting-without-night-on-call)
 - **Why:** The union catalogue is outside the library's control, and a mass change needs a librarian's attention
 
 ### A librarian asks where a copy went
@@ -141,7 +206,7 @@ see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-pr
 
 ### A copy's history does not reveal who borrowed it
 
-- **Scenario:** A patron borrows and returns a copy, at the desk or by self-checkout in the portal
+- **Scenario:** A patron borrows and returns a copy, at the desk or at a self-service kiosk
 - **Response:** `catalogue` records the change with `lending` as the actor, with the staff account when it happens at
   the desk, and its logs, traces and metrics carry no card number, patron id, name or loan id
 - **Measure:** A test checkout and return with a known card number leaves no trace of that card number, or of any
@@ -149,13 +214,37 @@ see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-pr
 - **Why:** Librarians and operations must be able to explain where a copy went without `catalogue` learning who
   borrowed it
 
+### A disputed loan or fee is explained from the logs
+
+- **Scenario:** A patron asks the desk "why was I charged?", or a librarian asks "where is this copy?"
+- **Response:** `lending` has logged every checkout, renewal, return and loan state change with loan id, barcode and
+  card number but no other personal data, emits metrics for checkouts, renewals and returns per branch and channel,
+  open and overdue loans by age, unchecked loans, outbox backlog and age, and copies in transit for more than 7 days,
+  and has traced every checkout and return through `membership` and `catalogue`
+- **Measure:** Any disputed loan or fee can be explained from logs alone, within the 30 days application logs are kept
+  (ADR-6)
+- **Why:** Desk staff and operations must be able to answer both questions
+
+### A charge does not reveal what a resident reads
+
+- **Scenario:** `lending` raises a late, replacement or damage charge in the city payment service
+- **Response:** The charge carries only the loan id, card number, fee kind, amount and date, and no title, author,
+  barcode or branch
+- **Measure:** No charge in the payment service can be traced to a title without access to `lending`
+- **Why:** The payment service belongs to the city and must not learn what a resident reads; the desk explains a charge
+  through its loan id
+
 > **Learn more**
-> The `membership` scenarios are requirements 12 to 16 of architecture decision record (ADR) 3,
+> The `membership` scenarios are requirements 12 to 16 of ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
 > also listed in the [membership component specification](../specs/components/membership.md). The `catalogue`
 > scenarios come from ADR-5,
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > and appear as requirements R-4 to R-6 in the [catalogue component specification](../specs/components/catalogue.md).
+> The `lending` scenarios are requirements 22 to 25 of ADR-4,
+> [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
+> and appear as requirements R-9 to R-15 in the [lending component specification](../specs/components/lending.md) and
+> in the flow specification [borrow-book](../specs/flows/borrow-book.md).
 
 ## Sign-in
 
@@ -270,7 +359,8 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 - **Scenario:** An erasure run fails or has not finished by 06:00, the nightly backup starts at 05:00 while a run is
   still going, or a record is past its erasure date
 - **Response:** An alert reaches Library operations and is picked up at the morning check, then escalated as described
-  in [Risks and technical debt](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach)
+  in [Risks and technical debt](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach). The alerts of
+  `lending`'s erasure run carry counts only, never a card number or the id of an erased record (ADR-4, point 24).
 - **Measure:** All of the following hold (ADR-6, point 24):
   - A test record past its date is erased within 3 days
   - A second run on the same night leaves every record and the erasure journal unchanged
@@ -305,17 +395,29 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 
 - See [Crosscutting concepts](08-crosscutting-concepts.md) for the privacy, retention, sign-in and logging rules behind
   these scenarios, and [the rules on copy state history in logs](08-crosscutting-concepts.md#copy-state-history-without-patron-data)
-- See [Building block view](05-building-block-view.md) for why every loan and every sign-in waits on `membership`
-- See [Runtime view](06-runtime-view.md) for sign-in, card linking and a provider outage step by step
-- See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider and the
-  regional union catalogue
+- See [Building block view](05-building-block-view.md) for why every checkout, every renewal and every sign-in waits on
+  `membership`, and what `lending` does when a neighbour is down
+- See [Runtime view](06-runtime-view.md) for the checkout, return and renewal flows and the nightly overdue run, and for
+  sign-in, card linking and a provider outage step by step
+- See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider, the
+  regional union catalogue and the city payment service
 - See [Risks and technical debt](11-risks-and-technical-debt.md) for the escalation path and the risks these scenarios
   watch
 
-*No flow budgets yet.*
+| Requirement | Scenario | Measure |
+|---|---|---|
+| borrow-book/R-1 | A checkout at the desk or at a kiosk runs through one `lending` operation, in this order: ask `membership` whether the card may borrow now, check the card's loan limit, look up the copy in `catalogue` (on shelf, or in transit when the copy is in hand), record the loan with a due date 21 days ahead, then have `catalogue` set the copy on loan. The portal offers no checkout. | the same test checkout gives the same result at the desk and at a kiosk, a card at its limit or one that may not borrow is refused in both, and no checkout operation is reachable from `patron-portal`. |
+| borrow-book/R-2 | A whole desk checkout takes at most 600 ms at the 95th percentile, of which `lending`'s own part at most 100 ms, at peaks of 20 checkouts and returns per second. | these hold in a load test at twice the peak, with `membership` and `catalogue` at their own budgets of 300 ms and 200 ms. |
+| borrow-book/R-3 | While `membership` is unreachable, kiosks refuse checkouts and the desk may lend after checking the physical card, marking the loan *unchecked*, at most 5 unchecked loans per card per day; unchecked loans are re-checked once `membership` answers, and those of cards that may not borrow go to the desk worklist. | with `membership` down in a test, the desk lends 5 unchecked loans on one card and refuses the sixth that day, a kiosk refuses, and after recovery a suspended test card's unchecked loans appear on the worklist. |
+| renew-loan/R-1 | A loan can be renewed twice, each time to 21 days from the day of renewal, at the desk, at a kiosk, in `patron-portal` or by a guardian-linked account, all through one `lending` operation. | a third renewal is refused in every channel, and the same renewal gives the same due date in every channel. |
+| renew-loan/R-2 | A renewal is refused while the title has an open reservation, while the card may not borrow now, or once the loan is more than 7 days overdue. | one test per cause is refused in every channel, and a loan 7 days overdue on a card that may borrow is renewed. |
+| return-book/R-1 | A copy can be returned at any branch, at the desk, at a kiosk or in a book drop; `lending` closes the loan at the first scan and records the return branch, and has `catalogue` set the copy on shelf at its home branch or in transit elsewhere, until the librarian's arrival scan at the home branch sets it on shelf. | a test return at another branch closes the loan at the first scan, shows the copy in transit until the arrival scan at home, and a second scan of the same copy changes nothing. |
+| return-book/R-2 | A book-drop return is dated to the last day the branch was open before the scan. | a copy due on a Saturday, dropped after closing and scanned when the branch next opens, is dated that Saturday and raises no late fee. |
+| return-book/R-3 | An overdue return raises one late fee of 0.20 per opening day overdue, capped at 6.00 per copy, never on child or institutional cards, as a charge carrying only loan id, card number, fee kind, amount and date. | test returns at 1, 10 and 40 opening days overdue raise 0.20, 2.00 and 6.00 once each; a child card and an institutional card raise none; no charge names a title, author, barcode or branch. |
+| return-book/R-4 | A return publishes the returned event after the loan's earlier events, and `membership` lifts the card's suspension once no loan of the card is more than 14 days overdue and no other cause holds. | a test card suspended by a day-14 event is active again right after its only overdue copy is returned, without a desk visit. |
 
 [← Architecture Decisions](09-architecture-decisions.md) · [Contents](../index.md) · [Risks and Technical Debt →](11-risks-and-technical-debt.md)
 
 ---
 
-*Architecture v1.0.10. Generated from the sources; do not edit.*
+*Architecture v1.0.11. Generated from the sources; do not edit.*

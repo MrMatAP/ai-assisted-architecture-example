@@ -5,15 +5,15 @@
 # Context and scope
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
-which systems outside the lending system it relies on: the city resident register, to decide who may borrow, the
-regional union catalogue, for the titles it lends, and the city identity provider and the library staff directory, to
-know who is signing in. You know what passes between them and the lending system, and what stays outside the library's
-control.
+which systems outside Library lending it relies on: the city resident register, to decide who may borrow, the regional
+union catalogue, for the titles it lends, the city identity provider and the library staff directory, to know who is
+signing in, and the city payment service, which holds the fees patrons owe. You know what passes between them and
+Library lending, and what stays outside the library's control.
 
 ## Business context
 
 Take a person who lives in the city and asks for a library card at the desk. The librarian does not judge where the
-person lives. `membership`, the part of the lending system that owns library cards, asks the city resident register
+person lives. `membership`, the part of Library lending that owns library cards, asks the city resident register
 whether the person is listed and issues a resident card if the register confirms it. Two years later, at renewal, it
 asks again.
 
@@ -21,7 +21,7 @@ The same person later opens the patron portal to renew a book. They do not get a
 them to the city identity provider, where they sign in with the account they already hold with the city, and the
 portal then shows the loans of their card.
 
-The library relies on four systems it does not build:
+The library relies on five systems it does not build:
 
 - **City resident register.** The city's authoritative source of residency, used so that the desk and the portal apply
   the same rule rather than each librarian judging residency case by case as the desk does today
@@ -31,11 +31,17 @@ The library relies on four systems it does not build:
   tooling
 - **Regional union catalogue.** The region's bibliographic catalogue, used so that titles are maintained once for the
   region rather than by each library
+- **City payment service.** The city's payment platform, used so that the library builds no ledger of its own for the
+  fees patrons owe
 
 What the person then borrows is described at two levels. A *title* is a work in one edition, with author, title,
 edition and subjects. Patrons search for titles. A *copy* is one physical item of a title, with its own barcode and one
-home *branch*. The desk lends copies, and librarians maintain them. The lending system keeps both titles and copies, but
+home *branch*. The desk lends copies, and librarians maintain them. Library lending keeps both titles and copies, but
 they come from different places.
+
+The person borrows a copy at the desk or at a self-service kiosk for 21 days, and may bring it back to any branch. If
+it comes back late or damaged, or is lost, the fee is not kept by the library: it becomes a charge in the city's
+payment platform, which the patron pays there.
 
 ### City resident register
 
@@ -102,73 +108,123 @@ process for staff who leave already live in the directory, so a librarian's acce
 ### Regional union catalogue
 
 The regional union catalogue is the bibliographic catalogue maintained for the region. It supplies every title except
-local titles. `catalogue`, the part of the lending system that owns titles and copies, imports its titles once a night,
+local titles. `catalogue`, the part of Library lending that owns titles and copies, imports its titles once a night,
 and each run either applies completely or not at all.
 
 The union catalogue is outside the library's control. Its records are maintained regionally, so a wrong author or a
-missing subject is corrected there and not in the lending system. Imported fields are never edited locally, and the next
-nightly import would overwrite such an edit anyway. The union catalogue holds no copies.
+missing subject is corrected there and not in Library lending. Imported fields are never edited locally, and the next
+nightly import would overwrite such an edit anyway. The union catalogue holds no copies, and the import never touches
+the replacement price that librarians set on each copy.
+
+### City payment service
+
+The city payment service is the city's payment platform. Like the register, it belongs to the city and is outside the
+library's control. The city already runs it, so the library builds no ledger of its own: the payment service holds
+each card's balance and takes payment, and `lending`, the part of Library lending that owns loans, raises and
+cancels charges in it against a card number.
+
+| **Exchange** | **When** | **What the Payment Service Receives** |
+| --- | --- | --- |
+| Late fee | Once, when an overdue copy comes back, on adult cards only | Loan id, card number, fee kind, amount and date |
+| Replacement charge | When a librarian marks a presumed-lost copy lost | Loan id, card number, fee kind, amount and date |
+| Damage charge | When a librarian judges a returned copy damaged at the desk | Loan id, card number, fee kind, amount and date |
+| Cancellation | When a lost copy comes back within a year | The cancellation of that loan's replacement charge |
+
+A charge never names the title, author, barcode or branch. The payment service belongs to the city and must not learn
+what a resident reads; when a patron asks about a charge, the desk explains it through its loan id. See
+[Crosscutting concepts](08-crosscutting-concepts.md#privacy-of-charges).
+
+Unpaid fees do not stop anyone from borrowing, so the payment service is never on the checkout path. While it is down,
+`lending` keeps the charges in its ordered outbox and delivers them once the service answers again; see
+[Crosscutting concepts](08-crosscutting-concepts.md#the-ordered-outbox).
 
 ### Librarians and patrons
 
-Librarians maintain the library's own holdings. They add and change copies, mark them as in repair, lost or withdrawn,
-and put them back on shelf. When an item such as a donation or a local pamphlet is missing from the union catalogue,
-a librarian creates a *local title* for it so that it can still be lent. Patrons look for titles and see which branches
-hold a copy of a title on the shelf. Librarians and patrons are in the model, but their use of `catalogue` is not yet,
-so the generated context diagram does not show it.
+Librarians maintain the library's own holdings. They add and change copies, set and correct each copy's replacement
+price, mark copies as in repair, lost or withdrawn, and put them back on shelf, including copies that arrive back at
+their home branch after a return elsewhere. When an item such as a donation or a local pamphlet is missing from the
+union catalogue, a librarian creates a *local title* for it so that it can still be lent. At the desk, librarians check
+out and return copies, renew loans, judge damage and work the desk worklist.
+
+Patrons check out and return copies and renew loans themselves at self-service kiosks, and return copies through book
+drops, which are scanned when the branch next opens. In `patron-portal` they see and renew their loans, which the
+portal does through `lending`, and look for titles and see which branches hold a copy on the shelf.
+
+The generated context diagram shows librarians using `membership`, `lending` and `catalogue`, and patrons using
+`lending` and `patron-portal`. It does not yet show patrons searching `catalogue`.
 
 ## Scope
 
-The lending system has these parts so far:
+Library lending has these parts so far:
 
 - **`membership`** decides who may borrow: it owns the kinds of library card, their states and the eligibility rules,
-  and applies the same rules at the desk and in the portal. It also holds the card links and guardian-linked accounts
-  that decide which cards a signed-in person reaches.
+  and applies the same rules at the desk, at kiosks and in the portal. It also holds the card links and
+  guardian-linked accounts that decide which cards a signed-in person reaches.
 - **`patron-portal`** is where patrons see and renew their loans. It signs patrons in and asks `membership` which cards
   they may act on.
-- **`lending`**, the part that handles loans, asks `membership` whether a patron may borrow now.
+- **`lending`**, the part that owns loans, asks `membership` whether a card may borrow now.
+- **`notifier`** delivers the reminders among the loan events `lending` publishes.
 
 `catalogue` decides what can be lent:
 
-- **Inside the lending system:** copies with their barcodes, home branches, shelf marks (where a copy stands on the
-  shelves) and states, and local titles, which exist only here; and imported titles, held read-only and replaced only
-  by the nightly import
-- **Outside the lending system:** maintaining and correcting the bibliographic records of titles, which happens in the
+- **Inside Library lending:** copies with their barcodes, home branches, shelf marks (where a copy stands on the
+  shelves), replacement prices and states, and local titles, which exist only here; and imported titles, held
+  read-only and replaced only by the nightly import
+- **Outside Library lending:** maintaining and correcting the bibliographic records of titles, which happens in the
   regional union catalogue
+
+`lending` decides who has which copy:
+
+- **Inside Library lending:** loans, their due dates, renewals and states, the loan limits per card, the loan events
+  that drive reminders and suspensions, and which fees are raised and when
+- **Outside Library lending:** fee balances and payment, which belong to the city payment service
+
+What is kept of a closed card, a guardian link and a manual suspension is set by architecture decision record (ADR) 6;
+see [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 Not yet decided:
 
-- What `lending` does when `membership` is unreachable, the loan limits per card kind, and how `lending` records a
-  renewal made with a guardian-linked account (issue #4)
+- How reservations are placed and served, on which a renewal's open-reservation check depends (issue #8)
+- Through which channels patrons are reminded and notified (issue #9)
 
 > **Learn more**
-> The decisions behind this page are architecture decision record (ADR) 3,
+> The decisions behind this page are ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
+> ADR-4,
+> [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
 > ADR-5,
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
+> ADR-6,
+> [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > and ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
 > The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
 
-- See [Building block view](05-building-block-view.md) for what `membership` and `patron-portal` own, and for the
-  `catalogue` component that imports titles and owns copies
-- See [Runtime view](06-runtime-view.md) for how a patron signs in and links a card
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for how register and commuter-proof data are kept private,
-  how sign-in works, and [how imported and local titles are handled](08-crosscutting-concepts.md#imported-titles-are-read-only)
+- See [Building block view](05-building-block-view.md) for what `membership`, `patron-portal`, `catalogue`, `lending`
+  and `notifier` own and how they depend on one another
+- See [Runtime view](06-runtime-view.md) for how a patron signs in and links a card, and how a copy is borrowed and
+  returned and a loan renewed
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for how register, commuter-proof and charge data are kept
+  private, how sign-in works, and
+  [how imported and local titles are handled](08-crosscutting-concepts.md#imported-titles-are-read-only)
 - See [Quality requirements](10-quality-requirements.md) for retention, alerting, capacity and sign-in targets
-- See [Risks and technical debt](11-risks-and-technical-debt.md) for the dependence on the city identity provider and
-  what depending on the union catalogue means
+- See [Risks and technical debt](11-risks-and-technical-debt.md) for the dependence on the city identity provider, and
+  what depending on the union catalogue and the city payment service means
 
 [![Library lending: system context](../diagrams/context.svg)](../diagrams/context.png)
 
 | Partner | Direction | What | Protocol | Inside |
 |---|---|---|---|---|
 | City identity provider | out | The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. | HTTPS | Patron portal |
+| City payment service | out | Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. |  | Lending |
 | City resident register | out | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. |  | Membership |
+| Librarian | in | The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf. |  | Catalogue |
+| Librarian | in | At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans. |  | Lending |
 | Librarian | in | At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand. |  | Membership |
 | Library staff directory | out | The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. | HTTPS | Membership |
+| Patron | in | At a self-service kiosk the patron checks out, renews and returns copies, and drops copies in a book drop for return at the first scan. |  | Lending |
 | Patron | in | Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in. |  | Patron portal |
 | Regional union catalogue | out | Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run. |  | Catalogue |
 
@@ -176,4 +232,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.0.10. Generated from the sources; do not edit.*
+*Architecture v1.0.11. Generated from the sources; do not edit.*
