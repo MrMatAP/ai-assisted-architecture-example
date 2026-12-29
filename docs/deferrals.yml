@@ -1,6 +1,6 @@
 - finding: AIA-E006 ADR-3 lending
   issue: 4
-  reason: ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4.
+  reason: "ADR-3 concerns lending, which only asks membership whether a patron may borrow now; lending itself is introduced by the decision on #4."
 - finding: AIA-E006 ADR-6 lending
   issue: 4
   reason: "ADR-6 changes lending's retention of returned loans and its nightly erasure run; lending itself, and its spec that will carry these requirements, is introduced by the decision on #4."
