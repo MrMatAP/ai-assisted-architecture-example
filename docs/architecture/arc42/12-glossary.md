@@ -13,6 +13,13 @@ at one person; a month cannot.
 
 **Branch**: a library location that holds copies; each copy has exactly one home branch.
 
+**Card link**: the stored pairing of a city identity's subject identifier with exactly one library card number, held by
+`membership`. One identity per card and one card per identity keeps "who is this patron" unambiguous.
+
+**City identity**: a person's account at `city-identity-provider`, either a resident account or a guest account that
+the city issues to anyone with a verified e-mail address. Commuters and teachers who live elsewhere use a guest
+account, so no adult needs a local account.
+
 **Copy**: one physical item of a title, identified by a unique barcode and belonging to one home branch. Every loan
 refers to a copy, never to a title. The desk scanner reads barcodes, so every loan needs one unambiguous item.
 
@@ -21,6 +28,10 @@ erased, never the erased values. It lets a restore re-apply erasures without bec
 
 **Guardian**: the adult patron who co-signs a child card and is liable for its loans. A child card is suspended while
 its guardian's card is suspended or closed, so liability is never without a holder.
+
+**Guardian-linked account**: a sign-in for a child card, made of a username and a 6-digit PIN, created and revocable by
+the child's guardian and held by `membership` with the PIN stored only as a salted hash. `city-identity-provider`
+issues no accounts under 16, yet children want to see and renew their own loans.
 
 **Library card**: the membership of one patron, of one kind (resident, commuter, child or institutional) and in one
 state (active, suspended, expired or closed). The kind fixes the eligibility check and the state says whether the
@@ -43,4 +54,4 @@ local title), with author, title, edition and subjects. Patrons look for titles,
 
 ---
 
-*Architecture v1.0.7. Generated from the sources; do not edit.*
+*Architecture v1.0.8. Generated from the sources; do not edit.*
