@@ -1,0 +1,15 @@
+{
+  "unique-id": "membership-uses-library-staff-directory",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "membership"
+      },
+      "destination": {
+        "node": "library-staff-directory"
+      }
+    }
+  },
+  "description": "The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups.",
+  "protocol": "HTTPS"
+}

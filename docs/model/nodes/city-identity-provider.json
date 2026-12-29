@@ -1,0 +1,6 @@
+{
+  "unique-id": "city-identity-provider",
+  "node-type": "system",
+  "name": "City identity provider",
+  "description": "The city's OpenID Connect provider for resident and guest accounts, outside the library's control. Issues no accounts under 16; the library takes only the subject identifier, display name and verified e-mail address from it."
+}

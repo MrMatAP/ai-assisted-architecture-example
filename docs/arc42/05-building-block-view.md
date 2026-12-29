@@ -3,8 +3,9 @@
 # Building block view
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know why
-one building block, `membership`, decides who may borrow, and another, `catalogue`, owns titles, copies and their
-states; what each owns and what the rest of the lending system may ask of it.
+one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, and another,
+`catalogue`, owns titles, copies and their states; what each owns, and what `patron-portal` and the rest of the lending
+system may ask of them.
 
 ## Membership
 
@@ -47,17 +48,60 @@ A card is active, suspended, expired or closed. `membership` moves it between st
 - **Closure.** A card closes on the patron's request, after a move out of the city as above, or 2 years after expiry
   with no open loan.
 
+### Who may act on a card
+
+`membership` also decides which cards a signed-in person reaches, so that the portal never works this out on its own
+(ADR-7). It holds two kinds of record for this:
+
+- **Card links.** A card link pairs a city identity's subject identifier with exactly one library card number. One
+  identity per card and one card per identity keeps "who is this patron" unambiguous.
+- **Guardian-linked accounts.** A guardian-linked account is a sign-in for a child card: a username and a 6-digit PIN
+  (personal identification number), created and revoked by the child's guardian. `membership` stores the PIN only as a
+  salted hash.
+
+A guardian or responsible teacher reaches a child or institutional card because `membership` names them on it, never
+through a second card link. Being named on the card already says who may act on it.
+
+Librarians sign in to the desk tooling of `membership` with the library staff directory, and their role comes from
+their directory groups; see [Context and scope](03-context-and-scope.md#library-staff-directory).
+
+## Patron portal
+
+`patron-portal` is where patrons, guardians, responsible teachers and children with a guardian-linked account see and
+renew their loans. Anyone may search the catalogue there without signing in.
+
+The portal keeps no passwords. It signs adults in through the city identity provider and takes only the subject
+identifier, display name and verified e-mail address. It then asks `membership` for the cards that identity reaches,
+creates card links at the first sign-in, and checks a child's username and PIN against `membership`. What a signed-in
+person sees depends on how they reach the card:
+
+| **Who** | **Reaches** | **May** |
+| --- | --- | --- |
+| Patron with a city identity | Their own card, through its card link | See and renew their loans |
+| Guardian | Each child card they co-sign | See the card's open loans and fees, never returned loans |
+| Responsible teacher | Their school's institutional card | Act on the card for the class sets |
+| Child with a guardian-linked account | Their own child card | View loans, renew and search; never change personal data or link cards |
+
+A guardian loses all access to a child card on the day it becomes an adult card, and the guardian-linked account closes
+that day. From 16 the card and its history belong to the teenager alone, who then links their own city identity.
+
+The steps of a sign-in are described in [Runtime view](06-runtime-view.md), and the rules behind them in
+[Crosscutting concepts](08-crosscutting-concepts.md#authentication-and-identity).
+
 ## Why one owner of eligibility
 
 `membership` owns card kinds, states and eligibility in one place, so the desk and the portal apply the same rules.
-Deciding eligibility inside `lending` was rejected because the desk and the portal would drift apart.
+Deciding eligibility inside `lending` was rejected because the desk and the portal would drift apart. For the same
+reason `membership`, not the portal, holds card links and guardian-linked accounts.
 
-The price is a dependency: `lending` makes one eligibility call to `membership` for every loan. That is why the
-eligibility check has its own capacity and availability targets in
-[Quality requirements](10-quality-requirements.md#capacity-and-response-time).
+The price is a dependency: `lending` makes one eligibility call to `membership` for every loan, and every sign-in to
+`patron-portal` asks `membership` which cards it reaches. The eligibility check has its own targets in
+[Capacity and response time](10-quality-requirements.md#capacity-and-response-time), and sign-in has its own in
+[Sign-in](10-quality-requirements.md#sign-in).
 
 `membership` depends in turn on the city resident register, an external system it queries and whose move-out file it
-reads; see [Context and scope](03-context-and-scope.md#city-resident-register).
+reads, and on the library staff directory for librarians' sign-in. `patron-portal` depends on the city identity
+provider; see [Context and scope](03-context-and-scope.md).
 
 ## Catalogue
 
@@ -94,24 +138,28 @@ the full reasoning.
 
 ## Not yet decided
 
-These questions are left to later issues:
+This question is left to a later issue:
 
-- What `lending` does when `membership` is unreachable, and the loan limits per card kind (issue #4)
-- What is kept of a closed card and of a guardian link, and how manual suspension reasons are recorded (issue #6)
-- How a child and a responsible teacher sign in (issue #7)
+- What `lending` does when `membership` is unreachable, the loan limits per card kind, and how `lending` records a
+  renewal made with a guardian-linked account (issue #4)
 
 > **Learn more**
 > The decisions behind this page are architecture decision record (ADR) 3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
-> and ADR-5,
-> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md).
+> ADR-5,
+> [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
+> and ADR-7,
+> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
 > The requirements are collected in the component specifications of
-> [`membership`](../specs/components/membership.md) and [`catalogue`](../specs/components/catalogue.md), and the terms
-> in the [glossary](../../GLOSSARY.md).
+> [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md) and
+> [`catalogue`](../specs/components/catalogue.md), and the terms in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
 
-- See [Context and scope](03-context-and-scope.md) for the city resident register and the regional union catalogue
-- See [Crosscutting concepts](08-crosscutting-concepts.md) for what `membership` keeps of each check, and for the rules
-  on titles, copies and copy states
-- See [Quality requirements](10-quality-requirements.md) for the targets `membership` and `catalogue` must meet
+- See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider, the
+  library staff directory and the regional union catalogue
+- See [Runtime view](06-runtime-view.md) for how a sign-in passes through `patron-portal` and `membership`
+- See [Crosscutting concepts](08-crosscutting-concepts.md) for what `membership` keeps of each check, how sign-in
+  works, and the rules on titles, copies and copy states
+- See [Quality requirements](10-quality-requirements.md) for the targets `membership`, `patron-portal` and `catalogue`
+  must meet

@@ -1,0 +1,6 @@
+{
+  "unique-id": "library-staff-directory",
+  "node-type": "system",
+  "name": "Library staff directory",
+  "description": "The library's directory of staff accounts and groups, with its own leavers process. Signs librarians in over OpenID Connect; directory groups give their role in the desk tooling."
+}
