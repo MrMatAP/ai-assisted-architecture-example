@@ -29,7 +29,7 @@ hold.
 | Loan capacity | About 1.2 million loans a year and 120,000 open loans, 20 checkouts and returns per second, 99.5% available | Targets hold in a load test at twice the peak |
 | Checkout time | 95% of `lending`'s own part of a checkout within 100 ms, and of whole desk checkouts within 600 ms | Targets hold in a load test at twice the peak |
 | Lending resilience | Checkouts, renewals and returns go on while `catalogue`, `notifier` or the city payment service is down; the desk lends unchecked loans while `membership` is down | No branch stops lending because a dependency is down |
-| Lending alerting | Alert on over 5% checkout or return errors for 5 minutes, an outbox entry over 15 minutes old, or an overdue run unfinished at 06:00 | Each alert fires in a test of its condition |
+| Lending alerting | Alert on over 5% checkout or return errors for 5 minutes, an outbox entry over 15 minutes old, or an overdue run unfinished at 06:00 | Each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title |
 | Overdue run | Finishes within 30 minutes and can be re-run safely | A second overdue run on the same night changes nothing |
 | Charge privacy | A charge carries loan id, card number, fee kind, amount and date only | No charge can be traced to a title without access to `lending` |
 | Loan observability | Every checkout, renewal, return and loan state change logged with loan id, barcode and card number, and no other personal data | Any disputed loan or fee is explained from logs alone, within the 30 days logs are kept |
@@ -99,7 +99,7 @@ morning check unless the desk is open.
 - **Response:** An alert reaches Library operations. The alert goes to the on-duty phone during staffed hours
   (07:00–19:00 on opening days) and waits for the morning check outside them. It carries aggregates only, no card
   number, barcode or title.
-- **Measure:** The alert fires in a test of its condition
+- **Measure:** The alert fires in a test of its condition, and its text holds no card number, barcode or title
 - **Why:** No branch may stop lending, and operations has no night on-call, so the alert waits for the morning unless
   the desk is open
 
@@ -109,9 +109,10 @@ morning check unless the desk is open.
   ordered outbox is older than 15 minutes
 - **Response:** Checkouts, renewals and returns go on, and the waiting changes are retried until each is accepted. An
   alert reaches Library operations. The alert goes to the on-duty phone during staffed hours (07:00–19:00 on opening
-  days) and waits for the morning check outside them.
+  days) and waits for the morning check outside them. It carries aggregates only, no card number, barcode or title.
 - **Measure:** With each dependency stopped in turn during a test day, no checkout, renewal or return fails, and after
-  recovery every change arrives once and in order; the alert fires in a test of its condition
+  recovery every change arrives once and in order; the alert fires in a test of its condition, and its text holds no
+  card number, barcode or title
 - **Why:** The copy is in hand, so the loan record is the truth and the others catch up
 
 #### Membership is down
@@ -356,7 +357,8 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 - **Scenario:** An erasure run fails or has not finished by 06:00, the nightly backup starts at 05:00 while a run is
   still going, or a record is past its erasure date
 - **Response:** An alert reaches Library operations and is picked up at the morning check, then escalated as described
-  in [Risks and technical debt](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach)
+  in [Risks and technical debt](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach). The alerts of
+  `lending`'s erasure run carry counts only, never a card number or the id of an erased record (ADR-4, point 24).
 - **Measure:** All of the following hold (ADR-6, point 24):
   - A test record past its date is erased within 3 days
   - A second run on the same night leaves every record and the erasure journal unchanged

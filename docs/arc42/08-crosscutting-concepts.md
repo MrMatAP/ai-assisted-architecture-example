@@ -183,7 +183,10 @@ must be able to answer both from the logs alone. `lending` therefore:
 
 The trace passes through `catalogue`, but the card number does not: `catalogue`'s own rules keep every patron key out
 of its logs, traces and metrics (see [Copy state history without patron data](#copy-state-history-without-patron-data)).
-The alerts of `lending` carry aggregates only, never a card number, barcode or title.
+The alerts of `lending`, its erasure-run alerts included, carry aggregates only, never a card number, barcode, title
+or the id of an erased record. A loan event to `notifier` carries only the loan id, event kind, due date and card
+number, and a reminder names no card number or barcode, and no title until issue #9 decides otherwise (see
+[Notifier](05-building-block-view.md#notifier)).
 
 Application logs are kept 30 days, so a block, a sign-in, a card link, a loan or a fee is explained from logs alone
 within that time; older disputes are explained from the retained records (see [Retention periods](#retention-periods)).

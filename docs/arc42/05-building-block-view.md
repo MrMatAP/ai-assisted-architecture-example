@@ -249,8 +249,14 @@ librarian scans it at its home branch.
 due-in-3-days and overdue day 1, 7 and 14 events; `notifier` decides how. It never delivers the same event twice: it
 recognises each event by its loan id, event kind and due date.
 
+An event carries only the loan id, event kind, due date and card number, and `notifier` uses the card number only to
+find the recipient; where it looks up the recipient is part of
+[issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9). A reminder names no card number and
+no barcode, and no title either, for example "1 item is due on 12 March, see the portal". A reminder that someone else
+sees must not reveal what the patron reads, so a title appears only if #9 allows it on purpose.
+
 Letting `lending` send e-mails itself was rejected, because channels and opt-outs belong in one place. Which channels
-`notifier` uses, how patrons opt out, who receives a child's reminders and what a reminder may say about a title are
+`notifier` uses, how patrons opt out, who receives a child's reminders and whether a reminder may name the title are
 decided in [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9).
 
 ## Not yet decided
@@ -262,7 +268,7 @@ These questions are left to later issues or still open:
 - How a returned lost copy's state follows the return, since only a librarian moves a copy from *lost* back to
   *on shelf* (open in ADR-4)
 - How reservations are placed and served, which the renewal check depends on (issue #8)
-- The channels, opt-outs and recipients of reminders (issue #9)
+- The channels, opt-outs and recipients of reminders, and whether a reminder may name the title (issue #9)
 
 What is kept of a closed card, a guardian link and a manual suspension is no longer open: ADR-6 sets it, see
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).

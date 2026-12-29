@@ -67,8 +67,8 @@ owners:
 - **R-12** `lending` logs every checkout, renewal, return and loan state change with loan id, barcode and card number but no other personal data; emits metrics for checkouts, renewals and returns per branch and channel, open and overdue loans by age, unchecked loans, outbox backlog and age, and copies in transit for more than 7 days; and traces every checkout and return through `membership` and `catalogue`.
   - *Success:* any disputed loan or fee can be explained from logs alone, within the 30-day application-log retention of ADR-6.
   - *From:* ADR-4, ADR-6
-- **R-13** An alert reaches Library operations when checkout or return errors exceed 5% for 5 minutes, the oldest outbox entry is older than 15 minutes, or the nightly overdue run has not finished by 06:00. The error-rate and outbox alerts go to the on-duty phone during staffed hours (07:00–19:00 on opening days) and wait for the morning check outside them; the overdue-run alert is picked up at the 07:00 morning check, which re-runs a failed run before the branches open. The alerts carry aggregates only, no card number, barcode or title.
-  - *Success:* no branch stops lending because a dependency is down, and each alert fires in a test of its condition.
+- **R-13** An alert reaches Library operations when checkout or return errors exceed 5% for 5 minutes, the oldest outbox entry is older than 15 minutes, or the nightly overdue run has not finished by 06:00. The error-rate and outbox alerts go to the on-duty phone during staffed hours (07:00–19:00 on opening days) and wait for the morning check outside them; the overdue-run alert is picked up at the 07:00 morning check, which re-runs a failed run before the branches open. The alerts carry aggregates only, never a card number, barcode or title.
+  - *Success:* no branch stops lending because a dependency is down, and each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title.
   - *From:* ADR-4
 - **R-14** The nightly overdue run can be re-run safely: each loan event is keyed by loan id, event kind and due date, so no reminder is sent twice, no charge is raised twice and no loan is put on the desk worklist twice.
   - *Success:* a second overdue run on the same night changes nothing, including the 42-day move to presumed lost.
@@ -86,9 +86,9 @@ owners:
 - **R-18** After every restore the erasure journal is replayed and the erasure run follows at once, before the desk tooling reopens.
   - *Success:* each quarterly restore test ends with the journal replayed, the run finished and no erased record back in the restored copy.
   - *From:* ADR-6
-- **R-19** The erasure run writes one log line with run id, start and end time and counts per rule, no card numbers, and emits metrics for records erased per rule, records past their erasure date and not yet erased, the age of the oldest such record, run duration, when the last successful run finished and when the journal was last replayed; an alert reaches Library operations, picked up at the 07:00 morning check, when the run fails or has not finished by 06:00, when the backup starts at 05:00 while it is still going, or when a record is past its erasure date.
-  - *Success:* the morning check can tell from metrics alone whether last night's run succeeded, and a backup forced at 05:00 during a test run raises the alert.
-  - *From:* ADR-6
+- **R-19** The erasure run writes one log line with run id, start and end time and counts per rule, no card numbers, and emits metrics for records erased per rule, records past their erasure date and not yet erased, the age of the oldest such record, run duration, when the last successful run finished and when the journal was last replayed; an alert reaches Library operations, picked up at the 07:00 morning check, when the run fails or has not finished by 06:00, when the backup starts at 05:00 while it is still going, or when a record is past its erasure date; these alerts carry counts only, never a card number or record id.
+  - *Success:* the morning check can tell from metrics alone whether last night's run succeeded, and a backup forced at 05:00 during a test run raises the alert, whose text holds no card number or record id.
+  - *From:* ADR-6, ADR-4
 - **R-20** The erasure run handles about 4,000 erasures a night and up to 15,000 within 15 minutes, catches a missed night up without a manual step, and warns the morning check when it takes more than 10 minutes.
   - *Success:* a load test over a three-night backlog of 45,000 finishes within 15 minutes, repeated whenever an erasure rule changes.
   - *From:* ADR-6
