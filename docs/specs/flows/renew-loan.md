@@ -25,4 +25,4 @@ owners:
 
 ## Notes
 - The open-reservation check depends on the decision on #8.
-- `patron-portal` is introduced by the decision on #7; until then the portal channel is specified here only.
+- The model shows the portal channel; renewals at a kiosk or the desk run through `patron-interacts-with-lending` and `librarian-interacts-with-lending` into the same `lending` operation.

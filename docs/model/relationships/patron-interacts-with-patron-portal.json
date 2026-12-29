@@ -1,0 +1,12 @@
+{
+  "unique-id": "patron-interacts-with-patron-portal",
+  "relationship-type": {
+    "interacts": {
+      "actor": "patron",
+      "nodes": [
+        "patron-portal"
+      ]
+    }
+  },
+  "description": "Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in."
+}

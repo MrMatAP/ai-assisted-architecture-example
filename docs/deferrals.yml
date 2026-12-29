@@ -1,6 +1,1 @@
-- finding: AIA-E006 ADR-4 patron-portal
-  issue: 7
-  reason: "ADR-4 only concerns patron-portal as one of the channels that renew a loan through lending; patron-portal itself is introduced by the decision on #7."
-- finding: AIA-E006 ADR-6 patron-portal
-  issue: 7
-  reason: "ADR-6 changes what patron-portal shows and the opt-in reading history it keeps; patron-portal itself is introduced by the decision on #7."
+[]

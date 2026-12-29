@@ -1,6 +1,6 @@
 # Membership
 
-Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file.
+Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file. Holds card links to city identities, guardian-linked accounts with salted PIN hashes and failed link attempts, and sends the notice of every new card link.
 
 [![Membership](../../diagrams/element-membership.svg)](../../diagrams/element-membership.png)
 
@@ -8,7 +8,9 @@ Owns library cards: their kinds, states and eligibility. Answers whether a patro
 
 Owns library cards: their kinds (resident, commuter, child, institutional), their states (active, suspended, expired,
 closed) and the eligibility rules that follow from them. `lending` asks it whether a patron may borrow now and never
-decides eligibility itself.
+decides eligibility itself. It also decides who reaches a card in `patron-portal`: it holds card links to city
+identities, guardian-linked accounts for children and the failed link attempts, and sends the notice of every new card
+link.
 
 ## User stories
 
@@ -24,6 +26,8 @@ decides eligibility itself.
   so that I keep borrowing without a new sign-up. *From:* #3
 - As an operations engineer, I want erasure runs I can re-run safely and see on a dashboard, so that late erasures and
   backups that did not wait for them are caught at the morning check. *From:* #6
+- As a librarian, I want to sign in to the desk tooling with my staff account, so that my access ends when I leave the
+  library. *From:* #7
 
 ## Requirements
 
@@ -69,10 +73,20 @@ decides eligibility itself.
     without a manual step, and warns the morning check when it takes more than 10 minutes. Success when a load test
     over a three-night backlog of 45,000 finishes within 15 minutes, repeated whenever an erasure rule changes.
     *From:* ADR-6
+11. `membership` holds at most one card link per city identity and per card. Success when a second link for the same
+    identity or the same card is refused in a test. *From:* ADR-7
+12. `membership` stores a guardian-linked account's PIN only as a salted hash and locks the account for 15 minutes after
+    five wrong PINs; only the guardian or the desk resets the PIN. Success when no stored record or log holds a PIN in
+    clear and a sixth PIN within the lock is refused in a test. *From:* ADR-7
+13. `membership` records each failed link attempt with the keyed hash of the card number and of the subject identifier
+    only, never the date of birth entered, refuses a link after 5 failures within 24 hours per city identity or per
+    card, and erases each attempt record 24 hours after the attempt or when the card is linked at the desk, whichever
+    comes first, as it falls due rather than in the nightly erasure run. Success when a sixth attempt within 24 hours is refused in a test and a test attempt record is gone 24
+    hours after the attempt. *From:* ADR-7
 
 ## Flows
 
-*Takes part in no flow yet.*
+- [Patron sign-in](../flows/patron-sign-in.md): steps 3
 
 ## Interfaces
 
@@ -84,6 +98,8 @@ decides eligibility itself.
 |---|---|---|---|
 | At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand. | Librarian | Membership |  |
 | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. | Membership | City resident register |  |
+| The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. | Membership | Library staff directory | HTTPS |
+| The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. | Patron portal | Membership | HTTPS |
 
 ## Controls and disciplines
 
@@ -93,6 +109,7 @@ decides eligibility itself.
 
 - [ADR-3](../../../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md): Library cards of four kinds, owned by membership, decide who may borrow
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
+- [ADR-7](../../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
 
 ## Owners
 
@@ -107,4 +124,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.0.7. Generated from the sources; do not edit.*
+*Architecture v1.0.9. Generated from the sources; do not edit.*

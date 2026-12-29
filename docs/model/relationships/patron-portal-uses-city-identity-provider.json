@@ -1,0 +1,15 @@
+{
+  "unique-id": "patron-portal-uses-city-identity-provider",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "patron-portal"
+      },
+      "destination": {
+        "node": "city-identity-provider"
+      }
+    }
+  },
+  "description": "The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address.",
+  "protocol": "HTTPS"
+}

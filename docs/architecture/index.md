@@ -2,7 +2,7 @@
 
 An invented example of a city library's lending system: patrons borrow books through a portal backed by catalogue, membership and lending services, with fee payments, reminders and sign-in through the city's identity provider.
 
-**Version v1.0.7**
+**Version v1.0.9**
 
 [![System context](diagrams/context.svg)](diagrams/context.png)
 
@@ -25,6 +25,8 @@ An invented example of a city library's lending system: patrons borrow books thr
 
 - Component [Catalogue](specs/components/catalogue.md)
 - Component [Membership](specs/components/membership.md)
+- Component [Patron portal](specs/components/patron-portal.md)
+- Flow [Patron sign-in](specs/flows/patron-sign-in.md)
 
 ## Diagrams
 
@@ -37,4 +39,4 @@ An invented example of a city library's lending system: patrons borrow books thr
 
 ---
 
-*Architecture v1.0.7. Generated from the sources; do not edit.*
+*Architecture v1.0.9. Generated from the sources; do not edit.*

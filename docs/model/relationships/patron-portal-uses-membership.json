@@ -1,0 +1,15 @@
+{
+  "unique-id": "patron-portal-uses-membership",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "patron-portal"
+      },
+      "destination": {
+        "node": "membership"
+      }
+    }
+  },
+  "description": "The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs.",
+  "protocol": "HTTPS"
+}

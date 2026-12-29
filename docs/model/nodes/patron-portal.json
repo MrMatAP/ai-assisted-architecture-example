@@ -1,0 +1,6 @@
+{
+  "unique-id": "patron-portal",
+  "node-type": "system",
+  "name": "Patron portal",
+  "description": "Where patrons, guardians, responsible teachers and children with a guardian-linked account see and renew their loans. Signs patrons in through the city identity provider, keeps no passwords, and offers catalogue search without sign-in while the provider is down."
+}
