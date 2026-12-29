@@ -8,7 +8,11 @@
       "privacy": [
         "MrMatAP"
       ],
-      "operations": []
+      "operations": [
+        {
+          "name": "Olu"
+        }
+      ]
     }
   },
   "runtime_defaults": {
