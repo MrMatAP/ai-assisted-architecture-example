@@ -124,4 +124,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.0.8. Generated from the sources; do not edit.*
+*Architecture v1.0.9. Generated from the sources; do not edit.*

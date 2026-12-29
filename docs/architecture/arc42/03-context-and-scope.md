@@ -176,4 +176,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.0.8. Generated from the sources; do not edit.*
+*Architecture v1.0.9. Generated from the sources; do not edit.*
