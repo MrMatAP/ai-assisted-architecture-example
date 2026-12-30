@@ -10,5 +10,9 @@
       }
     }
   },
-  "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue."
+  "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue.",
+  "protocol": "AMQP",
+  "metadata": {
+    "specification": "docs/interfaces/loan-events.asyncapi.yaml"
+  }
 }

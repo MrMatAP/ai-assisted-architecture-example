@@ -29,6 +29,14 @@ owners:
   - *From:* #29
 - **US-11** As an operations engineer, I want a nightly reconciliation and an alert when it finds what the webhook missed, so that lost payment notifications are caught before they delay an erasure.
   - *From:* #29
+- **US-12** As an engineer, I want each boundary of `lending` to name its protocol and a specification I can open, so that I can build and test my side without asking the other team.
+  - *From:* #32
+- **US-13** As an operations engineer, I want the interfaces to emit traces and alert on dead letters, so that a stuck loan event is found before a patron notices.
+  - *From:* #32
+- **US-14** As a patron, I want a loan event to reach every consumer at least once and in order, so that my due date and notices are right.
+  - *From:* #32
+- **US-15** As a patron, I want my name, contact details and loans kept out of messages and logs and deleted from the broker within 7 days, so that what the library erased stays erased.
+  - *From:* #32
 
 ## Requirements
 - **R-1** `lending` owns loans and is the single source of truth for who has which copy. A loan record holds loan id, copy barcode, card number, checkout branch and channel, checkout date, due date, renewal count, return date and branch, and state (open, returned, presumed lost, lost), and no other patron data.
@@ -67,9 +75,9 @@ owners:
 - **R-10** While `catalogue`, `notifier` or `city-payment-service` is unreachable, `lending` still records checkouts, renewals and returns, and delivers copy-state changes, events and charges from an ordered outbox, retrying until each is accepted.
   - *Success:* with each dependency stopped in turn during a test day, no checkout, renewal or return fails, and after recovery every change arrives once and in order.
   - *From:* ADR-4
-- **R-11** A charge that `lending` raises in `city-payment-service` carries only the loan id, card number, fee kind (late, replacement or damage), amount and date, and no title, author, barcode or branch.
-  - *Success:* no charge in the payment service can be traced to a title without access to `lending`.
-  - *From:* ADR-4
+- **R-11** A charge that `lending` raises in `city-payment-service` carries only the charge id and the amount, and no card number, name, title, author, barcode or branch.
+  - *Success:* no charge in the payment service can be traced to a patron or a title without access to `lending`.
+  - *From:* ADR-4, ADR-32
 - **R-12** `lending` logs every checkout, renewal, return and loan state change with loan id, barcode and card number but no other personal data; emits metrics for checkouts, renewals and returns per branch and channel, open and overdue loans by age, unchecked loans, outbox backlog and age, and copies in transit for more than 7 days; and traces every checkout and return through `membership` and `catalogue`.
   - *Success:* any disputed loan or fee can be explained from logs alone, within the 30-day application-log retention of ADR-6.
   - *From:* ADR-4, ADR-6
@@ -102,7 +110,7 @@ owners:
 - **R-21** At the desk a librarian sees a card's current loans only, after scanning or typing its number; returned loans still carrying the card number are shown only after "patron present" is recorded, end with the card or after 5 minutes idle, and every such look-up goes to the audit log without the loans viewed.
   - *Success:* a desk session idle for 5 minutes, or one without "patron present", shows no returned loan.
   - *From:* ADR-6
-- **R-22** `lending` takes the state of a charge from a signed webhook of `city-payment-service` (HTTPS, JSON body, HMAC signature, shared secret rotated yearly) that carries only charge id and state: it is idempotent on charge id and state, one failing its signature is refused with 401 and counted, one for an unknown or anonymised loan is acknowledged, logged and otherwise ignored, and a card number in a payload is dropped before it is logged or stored. An *open charge* is one raised by `lending` that is not yet paid in full, cancelled by `lending` or written off by the city (reported as cancelled).
+- **R-22** `lending` takes the state of a charge from a signed webhook of `city-payment-service` (HTTPS, JSON body, HMAC signature, shared secret rotated yearly) that carries only charge id, state and a timestamp: it is idempotent on charge id and state, one failing its signature is refused with 401 and counted, one for an unknown or anonymised loan is acknowledged, logged and otherwise ignored, and a card number in a payload is dropped before it is logged or stored. An *open charge* is one raised by `lending` that is not yet paid in full, cancelled by `lending` or written off by the city (reported as cancelled).
   - *Success:* a duplicate, a retried and a badly signed webhook, one for an unknown loan and one carrying a card number each behave as stated in a test, and the card number appears in no log, metric or loan record.
   - *From:* ADR-29
   - *Satisfies:* return-book/R-5
@@ -122,9 +130,26 @@ owners:
 - **R-27** The webhook endpoint takes about 250 webhooks a day and peaks of 5 per second at 99.5% availability during opening hours, relying on the payment service's 72-hour retries outside them; the reconciliation checks up to 5,000 open charges within 10 minutes, between the overdue run and the erasure run.
   - *Success:* a load test at twice these figures holds.
   - *From:* ADR-29
+- **R-28** The boundaries of `lending` follow the specifications named in ADR-32: OpenAPI documents under `docs/interfaces/` with the major version in the path, owned by the providing component, and the loan events on the topic exchange `loan-events` over AMQP 0-9-1 with TLS; delivery is at-least-once, in order per loan by routing on loan id, consumers are idempotent on (loan id, event kind, due date), and a message is dead-lettered after 5 failed attempts.
+  - *Success:* each provider's build runs a contract test that validates its specification and its example messages, and a duplicate or retried message changes nothing in a test.
+  - *From:* ADR-32
+  - *Satisfies:* return-book/R-4
+- **R-29** A loan event carries the card number, loan id, event kind and due date and never the patron's name, contact details or title; a message not consumed or replayed is deleted from the broker after 7 days and the broker is not backed up.
+  - *Success:* the contract test fails any example message or schema with a field outside that list, a test message left in a dead-letter queue is gone on day 8, and a replay never restores a message that the nightly erasure of ADR-6 has already anonymised.
+  - *From:* ADR-32
+- **R-30** The calls and handlers at the boundaries of `lending` log and measure status, latency and retries and carry a W3C traceparent (an AMQP header for events); logs hold the card number (30 days) but no name, contact, title, payment card number, or webhook or event body; the APIs of `lending`, `membership` and `catalogue` that it calls accept only authenticated, authorised callers, and desk and kiosk sessions keep the 5-minute idle and "patron present" rules of ADR-6.
+  - *Success:* a loan can be followed across `lending` and its neighbours by trace id alone, a log scan after the load test finds none of the excluded data, a call without credentials is refused and a kiosk session idle for 5 minutes is ended.
+  - *From:* ADR-32
+- **R-31** The webhook endpoint of R-22 checks the signature over the raw body, in constant time, before anything is parsed, rejects a failure and logs it without the body, rejects an event whose timestamp is older than 5 minutes, and accepts both the old and the new secret during a rotation.
+  - *Success:* a wrong signature, a body altered after signing and a replay at 6 minutes are rejected, and a rotation test loses no webhook.
+  - *From:* ADR-32
+  - *Satisfies:* return-book/R-5
+- **R-32** An alert reaches Library operations when a dead-letter queue holds a message for 15 minutes, a queue holds more than 1,000 messages for 15 minutes, or the synchronous error rate exceeds 5% for 10 minutes (on-duty phone during staffed hours, otherwise the 07:00 morning check); the synchronous APIs reach 99.5% availability during opening hours and about 2,000 loan events a day are published within 5 seconds at the 99th percentile.
+  - *Success:* each alert fires in a test of its condition and a load test at twice these figures holds.
+  - *From:* ADR-32
 
 ## Notes
 - The open-reservation check of R-3 depends on the decision on #8; the channels and recipients of reminders on #9.
 - What a renewal does while `membership` is unreachable is not decided by ADR-4 (see renew-loan).
-- Rotating the webhook's shared secret yearly is a runbook item for operations that must keep working while the payment service retries, so that no webhook is lost; it is not a requirement here.
+- Rotating the webhook's shared secret yearly is a runbook item for operations; R-31 (ADR-32) requires that it loses no webhook, with the old and the new secret both accepted during an overlap.
 - `lending` reads a copy's replacement price from `catalogue` (catalogue R-8) when it raises a replacement or damage charge.

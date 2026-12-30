@@ -10,5 +10,9 @@
       }
     }
   },
-  "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge."
+  "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge.",
+  "protocol": "AMQP",
+  "metadata": {
+    "specification": "docs/interfaces/copy-events.asyncapi.yaml"
+  }
 }

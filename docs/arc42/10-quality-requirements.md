@@ -4,7 +4,7 @@
 
 This page is for library staff, engineers, testers and the city's privacy and operations people. After reading it, you
 know the quality targets `membership`, `catalogue`, `lending` and `patron-portal` must meet and how each is shown to
-hold.
+hold, including the targets for the interfaces of `lending` and the loan events on the city's broker.
 
 ## Overview
 
@@ -31,13 +31,21 @@ hold.
 | Lending resilience | Checkouts, renewals and returns go on while `catalogue`, `notifier` or the city payment service is down; the desk lends unchecked loans while `membership` is down | No branch stops lending because a dependency is down |
 | Lending alerting | Alert on over 5% checkout or return errors for 5 minutes, an outbox entry over 15 minutes old, or an overdue run unfinished at 06:00 | Each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title |
 | Overdue run | Finishes within 30 minutes and can be re-run safely | A second overdue run on the same night changes nothing |
-| Charge privacy | A charge carries loan id, card number, fee kind, amount and date only | No charge can be traced to a title without access to `lending` |
+| Charge privacy | A charge carries the charge id and the amount only, never a card number, name or title | No charge can be traced to a title without access to `lending` |
 | Anonymised loans | An anonymised loan keeps no loan id, returned or lost | A test anonymised loan, returned and lost, holds no loan id |
 | Card-number cap | A returned loan holds no card number beyond 180 days after return | A test returned loan with an unpaid charge holds none one day after its 180th day |
 | Payment privacy | Neither webhook nor reconciliation response carries a card number, and `lending` drops one that arrives | A test webhook carrying a card number leaves no trace of it in logs, metrics or the loan store |
 | Settlement observability | Every webhook and reconciliation result logged without a card number, with metrics and a trace | A settled charge is traced from webhook or reconciliation to the erasure of its card number from logs and metrics alone, within the 30 days logs are kept |
 | Payment alerting | Alert on over 10 failed signatures in 15 minutes, a failed or unfinished reconciliation, or over 5% of settlements found only by reconciliation | Each alert fires in a test of its condition, and no alert or ticket text holds a card number, loan id or title |
 | Webhook and reconciliation capacity | About 250 webhooks a day, peaks of 5 per second at 99.5% availability; up to 5,000 open charges reconciled within 10 minutes | Targets hold in a load test at twice these figures |
+| Interface contracts | Every boundary of `lending` names a protocol and a specification; each provider's build runs a contract test | A contract test validates each specification and its example messages, and a duplicate or retried message changes nothing |
+| Event privacy | A loan event holds card number, loan id, event kind and due date only | The contract test fails any example message or schema with another field |
+| Broker retention | An unconsumed or unreplayed message is deleted after 7 days; the broker is not backed up | A test message left in a dead-letter queue is gone on day 8, and a replay never restores an anonymised record |
+| Interface observability | Every call and handler logged, measured and traced; no name, contact, title, payment card number or body in logs | A loan is followed by trace id alone, and a log scan after the load test finds none of the excluded data |
+| Interface alerting | Alert on a dead letter held 15 minutes, a queue over 1,000 messages for 15 minutes, or over 5% synchronous errors for 10 minutes | Each alert fires in a test of its condition |
+| Interface capacity | Synchronous APIs 99.5% available in opening hours; about 2,000 loan events a day published within 5 seconds at the 99th percentile | Targets hold in a load test at twice these figures |
+| Webhook authenticity | Signature checked over the raw body, in constant time, before parsing; timestamp older than 5 minutes refused | A wrong signature, an altered body and a replay at 6 minutes are rejected, and a rotation test loses no webhook |
+| Certificates and runbooks | Every certificate has an owner and a 30-day expiry alert; every queue has a replay runbook entry | A certificate set to expire in 29 days raises the alert, and every queue has an entry before hand-off |
 | Loan observability | Every checkout, renewal, return and loan state change logged with loan id, barcode and card number, and no other personal data | Any disputed loan or fee is explained from logs alone, within the 30 days logs are kept |
 | Card-link security | No sixth failed link attempt in 24 hours; a notice for every new link within 5 minutes | A sixth wrong attempt is refused in a test and every new link sends a notice |
 | Guardian view | Open loans and fees of co-signed child cards only | No returned loan and nothing of any adult card is shown |
@@ -155,6 +163,20 @@ morning check unless the desk is open.
   title, and a test re-run after a failed night finishes and changes nothing already settled
 - **Why:** Operations has no night on-call. A 7-day window keeps one quiet night from raising noise.
 
+#### A loan event gets stuck
+
+- **Scenario:** A consumer of loan events fails, so that a message is dead-lettered after 5 attempts, a queue holds more
+  than 1,000 messages for 15 minutes, or more than 5% of synchronous calls fail for 10 minutes
+- **Response:** An alert reaches Library operations: the on-duty phone during staffed hours (07:00–19:00 on opening
+  days) and the 07:00 morning check otherwise. Once the owner of the consumer has fixed the cause, Operations replays the
+  dead letters by the runbook entry of that queue.
+- **Measure:** Each alert fires in a test of its condition, and the alerts read the broker's queue depth and
+  dead-letter counts. A message that waits longer than 7 days is gone and cannot be replayed. Every queue has a runbook
+  entry for replaying its dead-letter queue before hand-off (ADR-32, point 21).
+- **Why:** A stuck loan event should be found before a patron notices. The broker belongs to the city, so the
+  broker's figures reach the library's monitoring only when the city grants access; see
+  [Risks and technical debt](11-risks-and-technical-debt.md#the-broker-belongs-to-the-city).
+
 An outage of the city identity provider raises its own alert, which turns the portal banner on without anyone turning
 it on by hand; see
 [Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
@@ -246,11 +268,9 @@ it on by hand; see
 ### A charge does not reveal what a resident reads
 
 - **Scenario:** `lending` raises a late, replacement or damage charge in the city payment service
-- **Response:** The charge carries only the loan id, card number, fee kind, amount and date, and no title, author,
-  barcode or branch
+- **Response:** The charge carries only the charge id and the amount, and never a card number, name or title
 - **Measure:** No charge in the payment service can be traced to a title without access to `lending`
-- **Why:** The payment service belongs to the city and must not learn what a resident reads; the desk explains a charge
-  through its loan id
+- **Why:** The payment service belongs to the city and must not learn what a resident reads
 
 ### A settled charge frees the card number, and no unpaid one keeps it for ever
 
@@ -276,6 +296,30 @@ it on by hand; see
   (ADR-29, points 8 and 9)
 - **Why:** Operations must see whether settlements arrive without reading loan data
 
+### Loan events keep patron data out of the broker
+
+- **Scenario:** `lending` publishes loan events that queue at the broker, fail and wait in a dead-letter queue, and
+  are replayed after a fix
+- **Response:** Each event carries the card number, loan id, event kind and due date, and never the patron's name,
+  contact details or title. The broker deletes a message not consumed or replayed after 7 days, and is not backed up.
+  Logs never hold an event body.
+- **Measure:** The contract test fails any example message or schema with another field, a test message left in a
+  dead-letter queue is gone on day 8, a replay never restores a message that the nightly erasure has already
+  anonymised, and a log scan after the load test finds no name, contact, title, payment card number, or webhook or event
+  body (ADR-32, points 14, 15 and 17)
+- **Why:** What the library erased must stay erased, and queues and dead letters would otherwise outlive the 30 days
+  of logs and 35 days of backups
+
+### A forged or replayed webhook is refused
+
+- **Scenario:** Someone sends the webhook endpoint a wrong signature, a body altered after signing, or a recorded
+  webhook sent again later
+- **Response:** `lending` checks the signature over the raw body, in constant time, before it parses anything, refuses
+  the call and logs it without the body, and refuses an event whose timestamp is older than 5 minutes.
+- **Measure:** A wrong signature, an altered body and a replay at 6 minutes are all rejected in a test, and a secret
+  rotation with an overlap of old and new loses no webhook (ADR-32, points 16 and 20)
+- **Why:** The webhook decides when a card number is erased, so it must not be forged or replayed
+
 ### The webhook and the reconciliation fit their window
 
 - **Scenario:** About 250 webhooks arrive a day, with peaks of 5 per second, and the reconciliation runs between the
@@ -298,7 +342,9 @@ it on by hand; see
 > in the flow specification [borrow-book](../specs/flows/borrow-book.md). The payment scenarios are requirements R-22
 > to R-27 of the same specification and come from ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md);
-> R-16 and the flow specification [return-book](../specs/flows/return-book.md) hold the card-number cap.
+> R-16 and the flow specification [return-book](../specs/flows/return-book.md) hold the card-number cap. The interface
+> scenarios are requirements R-28 to R-32 of the same specification and come from ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
 
 ## Sign-in
 
