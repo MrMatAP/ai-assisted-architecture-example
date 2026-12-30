@@ -135,7 +135,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 - **R-29** A loan event carries the card number, loan id, event kind and due date and never the patron's name, contact details or title; a message not consumed or replayed is deleted from the broker after 7 days and the broker is not backed up.
   - *Success:* the contract test fails any example message or schema with a field outside that list, a test message left in a dead-letter queue is gone on day 8, and a replay never restores a message that the nightly erasure of ADR-6 has already anonymised.
   - *From:* ADR-32
-- **R-30** The calls and handlers at the boundaries of `lending` log and measure status, latency and retries and carry a W3C traceparent (an AMQP header for events); logs hold the card number (30 days) but no name, contact, title, payment card number, or webhook or event body; the APIs of `lending`, `membership` and `catalogue` that it calls accept only authenticated, authorised callers, and desk and kiosk sessions keep the 5-minute idle and "patron present" rules of ADR-6.
+- **R-30** The calls and handlers at the boundaries of `lending` log and measure status, latency and retries and carry a W3C traceparent (an AMQP header for events); logs hold the card number (30 days) but no name, contact details, title, payment card number, or webhook or event body; the APIs of `lending`, `membership` and `catalogue` that it calls accept only authenticated, authorised callers, and desk and kiosk sessions keep the 5-minute idle and "patron present" rules of ADR-6.
   - *Success:* a loan can be followed across `lending` and its neighbours by trace id alone, a log scan after the load test finds none of the excluded data, a call without credentials is refused and a kiosk session idle for 5 minutes is ended.
   - *From:* ADR-32
 - **R-31** The webhook endpoint of R-22 checks the signature over the raw body, in constant time, before anything is parsed, rejects a failure and logs it without the body, rejects an event whose timestamp is older than 5 minutes, and accepts both the old and the new secret during a rotation.
@@ -202,4 +202,4 @@ Source: [docs/specs/components/lending.md](../../../specs/components/lending.md)
 
 ---
 
-*Architecture v1.0.21. Generated from the sources; do not edit.*
+*Architecture v1.0.22. Generated from the sources; do not edit.*
