@@ -2,8 +2,9 @@
 id: lending
 kind: component
 owners:
-  engineering: null
-  runtime: { ops_team: null, ops_head: null, hotline: null }
+  engineering: MrMatAP
+  runtime: { ops_team: Library operations, ops_head: Head of library operations, hotline: +00 000 0000 }
+handed_off: 2026-12-30
 ---
 
 ## User stories
