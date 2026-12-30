@@ -274,4 +274,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.0.24. Generated from the sources; do not edit.*
+*Architecture v1.1.25. Generated from the sources; do not edit.*
