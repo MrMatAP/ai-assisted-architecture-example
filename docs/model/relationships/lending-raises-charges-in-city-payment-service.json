@@ -10,5 +10,5 @@
       }
     }
   },
-  "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date."
+  "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed."
 }

@@ -2,7 +2,7 @@
   "unique-id": "city-payment-service",
   "node-type": "system",
   "name": "City payment service",
-  "description": "The city's payment platform, outside the library's control. Holds fee balances against card numbers and takes payment; lending raises and cancels charges in it.",
+  "description": "The city's payment platform, outside the library's control. Holds fee balances against card numbers and takes payment; lending raises and cancels charges in it, and it tells lending by signed webhook when a charge is paid or cancelled. After 180 days it alone tracks a debt.",
   "metadata": {
     "external": true
   }

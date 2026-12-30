@@ -1,0 +1,15 @@
+{
+  "unique-id": "city-payment-service-reports-charge-state-to-lending",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "city-payment-service"
+      },
+      "destination": {
+        "node": "lending"
+      }
+    }
+  },
+  "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan.",
+  "protocol": "HTTPS"
+}

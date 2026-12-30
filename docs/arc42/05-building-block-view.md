@@ -173,6 +173,8 @@ in transit or on shelf. One owner per fact keeps checkout and return testable.
   *presumed lost*
 - Publish loan events: due in 3 days, overdue on day 1, 7 and 14, returned and lost
 - Raise and cancel late, replacement and damage charges in the city payment service
+- Take the state of a charge from the payment service's signed webhook, and check every open charge on a returned loan
+  in a nightly reconciliation
 - Lend *unchecked* loans at the desk while `membership` cannot be reached, and re-check them once it answers
 - Keep the desk worklist of presumed-lost loans and of re-checked loans whose card may not borrow
 - Deliver copy-state changes, events and charges to the other components through one ordered outbox
@@ -199,7 +201,7 @@ count, return date and branch, and state, and no other patron data: no name, add
 Unpaid fees never block borrowing; only the overdue and lost rules of `membership` suspend a card. Damaged copies
 returned at a kiosk are caught at shelving and handled at the desk within 3 days. A scan of a copy with no open loan
 changes nothing in `lending` and shows the librarian the copy's current state, so double scans and stray copies never
-create or close loans. How long closed loans are kept is set by ADR-6; see
+create or close loans. How long closed loans are kept is set by ADR-6 as amended by ADR-29; see
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 
 ### Neighbours
@@ -209,7 +211,8 @@ create or close loans. How long closed loans are kept is set by ADR-6; see
 - **`catalogue`:** asked for the copy at checkout and for its replacement price; told to set the copy on loan, in
   transit or on shelf; tells `lending` when a librarian marks a copy lost, in repair or withdrawn
 - **`notifier`:** receives the loan events and delivers the reminders among them
-- **City payment service:** the external platform where `lending` raises and cancels charges; see
+- **City payment service:** the external platform where `lending` raises and cancels charges, and which tells
+  `lending` by webhook when a charge is paid or cancelled; see
   [Context and scope](03-context-and-scope.md#city-payment-service)
 - **`patron-portal`:** shows a signed-in patron's open loans and renews them through the same `lending` operation as
   the desk and kiosks, also for a guardian-linked account; it never checks out
@@ -229,6 +232,24 @@ ordered outbox and never holds up the desk.
   returns. The copy is in hand, so the loan record is the truth, and the others catch up from the outbox.
 
 What a renewal does while `membership` is unreachable is not decided; ADR-4 covers only desk checkouts.
+
+### How lending learns that a charge is settled
+
+`lending` exposes a webhook endpoint for the city payment service. A webhook carries a charge id and a state, nothing
+else, and `lending` checks its signature before it looks at anything. A webhook that fails the check is refused with 401
+and counted. One for an unknown or anonymised loan is acknowledged, logged and otherwise ignored. A retry or a duplicate
+changes nothing, because the endpoint is idempotent on charge id and state.
+
+Every night `lending` also runs a reconciliation: after the overdue run and before the erasure runs it asks the payment
+service for the state of every open charge on a returned loan. It finds the settlements whose webhook was lost after
+the payment service's 72 hours of retries. The erasure run does not wait for it. When the reconciliation has failed or
+has not finished, an alert is raised and the erasure run goes on, so that a failing payment service never delays other
+erasures.
+
+An *open charge* is one that `lending` raised and that is not yet paid in full, cancelled by `lending` or written off by
+the city, which the payment service reports as cancelled. A partial payment leaves it open. Once a loan is anonymised,
+`lending` no longer raises, cancels or explains its charges; see
+[Privacy of charges](08-crosscutting-concepts.md#privacy-of-charges).
 
 ## Why lending owns loans
 
@@ -282,8 +303,10 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > ADR-6,
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
-> and ADR-7,
-> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
+> ADR-7,
+> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
+> and ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
 > The requirements are collected in the component specifications of
 > [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md),
 > [`catalogue`](../specs/components/catalogue.md), [`lending`](../specs/components/lending.md) and
