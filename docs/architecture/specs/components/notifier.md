@@ -53,4 +53,4 @@ Source: [docs/specs/components/notifier.md](../../../specs/components/notifier.m
 
 ---
 
-*Architecture v1.0.22. Generated from the sources; do not edit.*
+*Architecture v1.0.23. Generated from the sources; do not edit.*
