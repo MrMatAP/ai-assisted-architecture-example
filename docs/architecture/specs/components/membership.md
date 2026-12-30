@@ -136,4 +136,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.0.23. Generated from the sources; do not edit.*
+*Architecture v1.0.24. Generated from the sources; do not edit.*
