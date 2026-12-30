@@ -8,7 +8,8 @@ which cards each reaches, how logs explain a block, a failed sign-in or a fee wi
 they need, how long patron data is kept and how it is erased, and who may see a patron's reading history. You also know
 the rules that apply wherever titles and copies appear, how `lending` keeps the other building blocks up to date
 through an ordered outbox, why its nightly overdue run can be repeated without harm, what the city payment service
-learns about a charge, and how `lending` learns that a charge is paid or cancelled.
+learns about a charge, and how `lending` learns that a charge is paid or cancelled. You also know which rules keep
+patron data out of the interfaces of `lending` and out of the city's message broker.
 
 ## Privacy of eligibility data
 
@@ -332,45 +333,75 @@ cover each of these cases.
 ## Privacy of charges
 
 The city payment service belongs to the city. It must hold what a patron owes without learning what the patron reads.
-A charge that `lending` raises there carries only:
-
-- The loan id
-- The card number
-- The fee kind: late, replacement or damage
-- The amount
-- The date
-
-It never carries the title, author, barcode or branch. No charge in the payment service can be traced to a title
-without access to `lending`. Charge descriptions naming the title or barcode were rejected for this reason. While the
-loan still exists in `lending`, the desk looks a charge up by its loan id there when a patron asks about it.
+A charge that `lending` raises there carries only the charge id and the amount (ADR-32, point 9). It never carries a
+card number, name or title. No charge in the payment service can be traced to a title without access to `lending`.
+Charge descriptions naming the title or barcode were rejected for this reason. How the desk explains a charge, and how
+the city bills a patron when the charge holds no loan id or card number, is open; see
+[Risks and technical debt](11-risks-and-technical-debt.md#how-a-charge-is-explained-and-billed).
 
 An *open charge* is one that `lending` raised and that is not yet paid in full, cancelled by `lending` or written off by
 the city, which the payment service reports as cancelled. A partial payment leaves it open. A returned loan keeps its
 card number until its open charge is paid or cancelled, and at most 180 days after return, whatever the state of the
 charge. A lost loan keeps it for 1 year (see [Retention periods](#retention-periods)).
 
-An anonymised loan keeps no loan id, whether it was returned or lost. Keeping it would quietly undo the
-anonymisation: joined with the charge, which holds the loan id and card number, it would show who read
-what. From then on `lending` no longer raises, cancels or explains the charge, and the debt is tracked by the payment
-service alone. The desk explains such a charge from what the payment service shows (fee kind, amount, date and loan
-id), never from a title, and a waiver is made in the payment service's own tooling. The library cannot explain what it
-no longer holds, and must not try to. The risk this leaves is in
+An anonymised loan keeps no loan id, whether it was returned or lost. From then on `lending` no longer raises,
+cancels or explains the charge, and the debt is tracked by the payment service alone. A waiver is made in the payment
+service's own tooling. The library cannot explain what it no longer holds, and must not try to. The risk this leaves
+is in
 [Risks and technical debt](11-risks-and-technical-debt.md#the-city-payment-service-is-outside-our-control).
 
 ### The charge-state webhook
 
 `lending` learns that a charge is paid or cancelled from a signed webhook, and checks every open charge again each
-night (see [Nightly erasure runs](#nightly-erasure-runs)). The relationship carries only the charge id and the state:
-neither the webhook nor the reconciliation response is modelled with a card number, and if the payment service sends
-one anyway, `lending` drops it before logging or storing. A test webhook carrying a card number leaves no trace of it in
-logs, metrics or the loan store.
+night (see [Nightly erasure runs](#nightly-erasure-runs)). The relationship carries only the charge id, the state and
+a timestamp: neither the webhook nor the reconciliation response is modelled with a card number, and if the payment
+service sends one anyway, `lending` drops it before logging or storing. A test webhook carrying a card number leaves no
+trace of it in logs, metrics or the loan store.
 
 The webhook is idempotent on charge id and state, so retries and duplicates, which are normal, change nothing. One that
 fails its signature is refused with 401 and counted; one for an unknown or anonymised loan is acknowledged, logged and
-otherwise ignored.
+otherwise ignored. The payload carries the charge id, the state and a timestamp (ADR-32, points 10 and 16), and the
+checks are these:
 
-The shared secret behind the signature is rotated yearly by Library operations. The rotation is a runbook item, not a
-requirement, and it must keep working while the payment service retries, so that no webhook is lost during the change.
+1. The signature is checked over the raw body, in constant time, before anything is parsed.
+2. A failure is rejected and logged without the body.
+3. An event whose timestamp is older than 5 minutes is rejected.
+
+The shared secret behind the signature is rotated yearly by Library operations. ADR-32, point 20, makes the rotation
+a requirement: the old and the new secret are both accepted during an overlap, so that no webhook is lost during the
+change, and a rotation test shows it.
+
+## Interfaces and the broker without patron data
+
+A loan event leaves `lending` for two consumers. Suppose it carried the patron's name so that `notifier` could write a
+reminder. The event would then sit in a queue, in a dead-letter queue after failures and in every log that recorded it,
+and what the library erased from `lending` would live on elsewhere. ADR-32 closes that gap with these rules for every
+relationship it covers:
+
+- **Events carry four fields.** A loan event holds the card number, loan id, event kind and due date, and never the
+  patron's name or contact details, nor the title. `notifier` looks up the contact through `membership` at the moment
+  it sends. The contract test of each provider fails any example message or schema with a field outside the four.
+- **Payments carry no card number.** A charge holds the charge id and the amount, and the webhook payload holds a
+  charge id, a state and a timestamp.
+- **The broker forgets after 7 days.** A message that nobody has consumed or replayed is deleted after 7 days, and the
+  broker is not backed up. Queues and dead letters hold the card number, while ADR-6 allows only 30 days for logs and
+  35 days for backups. A replay never restores a message that the nightly erasure has already anonymised.
+- **Logs are narrow.** Logs may hold the card number for 30 days, and no name, contact, title, payment card number, or
+  webhook or event body. A log scan after the load test finds none of them.
+- **Only known callers.** The APIs of `lending`, `membership` and `catalogue` accept only authenticated, authorised
+  callers. Desk and kiosk sessions keep the rules of ADR-6: 5 minutes idle, and "patron present" for reading history.
+- **Everything is traced.** Every call and event handler logs and measures status, latency and retries, and carries a
+  W3C traceparent, as an AMQP header for events, so a loan can be followed across `lending` and its neighbours by trace
+  id alone.
+
+### Running the interfaces
+
+The city's IT department runs and patches the broker. Library operations owns the queues, bindings and dead-letter
+replay of the library's components, and the owner of each consumer writes a short runbook entry for replaying the
+dead-letter queue of its queue. Every certificate of the AMQP connections and the HTTPS calls has a named owner and an
+expiry alert 30 days ahead.
+
+A message that waits longer than 7 days, for example over a long holiday closure, is gone and cannot be replayed.
 
 > **Learn more**
 > The decisions behind these sections are ADR-3,
@@ -383,7 +414,9 @@ requirement, and it must keep working while the payment service retries, so that
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > for titles, copies and copy states; and ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
-> for the webhook, the reconciliation and the end of a charge's explainability. Each lists its rejected alternatives. The
+> for the webhook, the reconciliation and the end of a charge's explainability; and ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md),
+> for the interfaces, the broker and the privacy of events and logs. Each lists its rejected alternatives. The
 > 30-day retention comes from ADR-6,
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md).
 > The exact terms are in the [glossary](../../GLOSSARY.md).
@@ -406,7 +439,7 @@ charge (ADR-29).
 
 The same idea, a fixed period tied to a purpose, applies to all patron data:
 
-| **Data** | **Kept** | **ADR-6 Point** |
+| **Data** | **Kept** | **Source (ADR-6 point unless stated)** |
 |:--|:--|--:|
 | Returned loan with card number (reading history) | 30 days after return; with an open charge, until it is paid or cancelled and at most 180 days after return | 1, amended by ADR-29 |
 | Lost or presumed-lost loan with card number and loan id | 1 year after it became lost, whatever its charge state; the anonymised loan keeps no loan id | 2, amended by ADR-29 |
@@ -420,6 +453,7 @@ The same idea, a fixed period tied to a purpose, applies to all patron data:
 | Guardian-linked account | Until it is revoked or closed | 8 |
 | *Unchecked* marker and re-check result | 30 days after the re-check | 9 |
 | Note on a manual suspension | Until the suspension is lifted | 10 |
+| Messages in the broker, not consumed or replayed | 7 days; not backed up | ADR-32 point 15 |
 | Application logs | 30 days | 12 |
 | Audit log of reading-history look-ups | 1 year | 12 |
 | Erasure journal entries | 35 days | 18 |
@@ -440,9 +474,8 @@ A few rules shape these periods:
   so free text about a patron does not outlive its purpose.
 
 Disputes older than the 30 days of application logs are explained from the retained records: the card's state history
-and, while the loan is not anonymised, the loan record with the charge by its loan id. Once the loan is anonymised, a
-charge is explained only from what the city payment service shows (fee kind, amount, date and loan id), never from a
-title. Where another decision promises that a case can be explained from logs alone, that promise holds within the 30
+and, while the loan is not anonymised, the loan record. How the desk explains a charge is open; see
+[Risks and technical debt](11-risks-and-technical-debt.md#how-a-charge-is-explained-and-billed). Where another decision promises that a case can be explained from logs alone, that promise holds within the 30
 days.
 
 ### Nightly erasure runs

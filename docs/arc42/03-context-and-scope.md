@@ -5,7 +5,8 @@
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
 which systems outside Library lending it relies on: the city resident register, to decide who may borrow, the regional
 union catalogue, for the titles it lends, the city identity provider and the library staff directory, to know who is
-signing in, and the city payment service, which holds the fees patrons owe. You know what passes between them and
+signing in, the city payment service, which holds the fees patrons owe, and the city's message broker, which carries
+the loan events. You know what passes between them and
 Library lending, and what stays outside the library's control.
 
 ## Business context
@@ -19,7 +20,7 @@ The same person later opens the patron portal to renew a book. They do not get a
 them to the city identity provider, where they sign in with the account they already hold with the city, and the
 portal then shows the loans of their card.
 
-The library relies on five systems it does not build:
+The library relies on six systems it does not build:
 
 - **City resident register.** The city's authoritative source of residency, used so that the desk and the portal apply
   the same rule rather than each librarian judging residency case by case as the desk does today
@@ -31,6 +32,8 @@ The library relies on five systems it does not build:
   region rather than by each library
 - **City payment service.** The city's payment platform, used so that the library builds no ledger of its own for the
   fees patrons owe
+- **City message broker.** The city's managed broker, used so that the library runs no messaging platform of its own
+  for loan events and lost-copy events
 
 What the person then borrows is described at two levels. A *title* is a work in one edition, with author, title,
 edition and subjects. Patrons search for titles. A *copy* is one physical item of a title, with its own barcode and one
@@ -117,32 +120,38 @@ the replacement price that librarians set on each copy.
 ### City payment service
 
 The city payment service is the city's payment platform. Like the register, it belongs to the city and is outside the
-library's control. The city already runs it, so the library builds no ledger of its own: the payment service holds
-each card's balance and takes payment, and `lending`, the part of Library lending that owns loans, raises and
-cancels charges in it against a card number.
+library's control. The city already runs it, so the library builds no ledger of its own: the payment service takes
+payment, and `lending`, the part of Library lending that owns loans, raises and cancels charges in it.
 
 | **Exchange** | **When** | **What the Payment Service Receives** |
 | --- | --- | --- |
-| Late fee | Once, when an overdue copy comes back, on adult cards only | Loan id, card number, fee kind, amount and date |
-| Replacement charge | When a librarian marks a presumed-lost copy lost | Loan id, card number, fee kind, amount and date |
-| Damage charge | When a librarian judges a returned copy damaged at the desk | Loan id, card number, fee kind, amount and date |
+| Late fee | Once, when an overdue copy comes back, on adult cards only | Charge id and amount |
+| Replacement charge | When a librarian marks a presumed-lost copy lost | Charge id and amount |
+| Damage charge | When a librarian judges a returned copy damaged at the desk | Charge id and amount |
 | Cancellation | When a lost copy comes back within a year | The cancellation of that loan's replacement charge |
 
-A charge never names the title, author, barcode or branch. The payment service belongs to the city and must not learn
-what a resident reads; while the loan is not anonymised, the desk explains a charge through its loan id in `lending`,
-and afterwards from what the payment service shows. See
+A charge carries the charge id and the amount only, never a card number, name or title. The payment service belongs to
+the city and must not learn what a resident reads. See
 [Crosscutting concepts](08-crosscutting-concepts.md#privacy-of-charges).
+
+`lending` calls the payment service over HTTPS with a JSON body, through the service's published REST API v3. The
+service's own OpenAPI document, `https://developer.city.example/payments/v3/openapi.json`, is the specification, and
+the city owns it. `lending` pins v3 and uses the charge id as the idempotency key, so a retried call raises no second
+charge (ADR-32, point 9).
 
 `lending` also needs to know when a charge is settled, because a returned loan gives up its card number on the day its
 open charge is paid or cancelled, or 180 days after return at the latest. Two exchanges tell it:
 
 | **Exchange** | **When** | **What `lending` Receives** |
 | --- | --- | --- |
-| Charge-state webhook | When the payment service sees a charge paid or cancelled | Charge id and state, nothing else |
+| Charge-state webhook | When the payment service sees a charge paid or cancelled | Charge id, state and a timestamp, nothing else |
 | Nightly reconciliation | Every night, after the overdue run and before the erasure runs | The state of every open charge on a returned loan, asked for by `lending` |
 
-The webhook is a signed HTTPS call with a JSON body and an HMAC signature made with a shared secret that Library
-operations rotates yearly. It is the payment service's standard integration, already used for parking and waste fees.
+The webhook is an HTTPS-only POST with a JSON body, signed with HMAC-SHA256 in the header `X-Payment-Signature` with a
+shared secret that Library operations rotates yearly. The payment service's published webhook description,
+`https://developer.city.example/payments/v3/webhooks.html`, is the specification, and the city owns it. `lending`
+receives the call at `/v1/webhooks/payment-state`. It is the payment service's standard integration, already used for
+parking and waste fees.
 The payment service retries a lost webhook for 72 hours; the reconciliation catches what is still missing after that,
 so that a lost notification cannot keep a card number on a loan. Neither exchange carries a card number. If the payment
 service sends one anyway, `lending` drops it before it is logged or stored. A city write-off arrives as a cancellation.
@@ -150,6 +159,19 @@ service sends one anyway, `lending` drops it before it is logged or stored. A ci
 Unpaid fees do not stop anyone from borrowing, so the payment service is never on the checkout path. While it is down,
 `lending` keeps the charges in its ordered outbox and delivers them once the service answers again; see
 [Crosscutting concepts](08-crosscutting-concepts.md#the-ordered-outbox).
+
+### City message broker
+
+The loan events of `lending` and the lost-copy events of `catalogue` travel through a message broker that the city's IT
+department already runs. It speaks AMQP 0-9-1 over TLS, and the library uses two exchanges on it: `loan-events` and
+`copy-events`. The library did not build it and does not patch it. The city's IT department runs and patches the
+broker, and Library operations owns only the queues, bindings and dead-letter replay of the library's own components.
+
+The broker keeps a message that nobody has consumed or replayed for 7 days at most and is not backed up, because a
+queued message holds a card number. What this means in practice is explained in
+[Crosscutting concepts](08-crosscutting-concepts.md#interfaces-and-the-broker-without-patron-data). A named city
+contact and an escalation path for a broker outage are still to be recorded, and so is the library's access to the
+broker's queue depth; see [Risks and technical debt](11-risks-and-technical-debt.md#the-broker-belongs-to-the-city).
 
 ### Librarians and patrons
 
@@ -211,8 +233,10 @@ Not yet decided:
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
-> and ADR-29,
-> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
+> ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
+> and ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
 > The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
