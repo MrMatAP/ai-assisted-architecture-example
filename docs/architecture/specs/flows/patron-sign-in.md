@@ -61,4 +61,4 @@ Source: [docs/specs/flows/patron-sign-in.md](../../../specs/flows/patron-sign-in
 
 ---
 
-*Architecture v1.0.20. Generated from the sources; do not edit.*
+*Architecture v1.0.21. Generated from the sources; do not edit.*
