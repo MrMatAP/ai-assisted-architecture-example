@@ -572,4 +572,4 @@ audited.
 
 ---
 
-*Architecture v1.1.25. Generated from the sources; do not edit.*
+*Architecture v1.1.26. Generated from the sources; do not edit.*
