@@ -146,4 +146,4 @@ Source: [docs/specs/components/lending.md](../../../specs/components/lending.md)
 
 ---
 
-*Architecture v1.0.11. Generated from the sources; do not edit.*
+*Architecture v1.0.17. Generated from the sources; do not edit.*
