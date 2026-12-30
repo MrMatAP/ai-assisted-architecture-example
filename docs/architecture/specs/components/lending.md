@@ -193,7 +193,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 
 | Role | Owner |
 |---|---|
-| Engineering | *not yet assigned* |
+| Engineering | @MrMatAP |
 | Operations team | Library operations |
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
@@ -202,4 +202,4 @@ Source: [docs/specs/components/lending.md](../../../specs/components/lending.md)
 
 ---
 
-*Architecture v1.0.20. Generated from the sources; do not edit.*
+*Architecture v1.0.21. Generated from the sources; do not edit.*
