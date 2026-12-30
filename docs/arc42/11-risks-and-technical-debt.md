@@ -152,14 +152,28 @@ What keeps it in check (ADR-4, point 20):
 Fees live in the city payment service, which belongs to the city. It can be down, and it must not learn what residents
 read.
 
-What keeps it in check (ADR-4, points 11, 13, 21 and 22):
+What keeps it in check (ADR-4, points 11, 13, 21 and 22; ADR-29):
 
 - Unpaid fees never block borrowing, so the payment service is never on the checkout path
 - Charges wait in the ordered outbox while the service is down and are delivered once it answers
 - A charge carries only loan id, card number, fee kind, amount and date, never the title, author, barcode or branch
+- `lending` learns of a payment or cancellation from a signed webhook and checks every open charge on a returned loan
+  again each night, so a lost webhook does not keep a card number on a loan
+- A returned loan gives up its card number at the latest 180 days after return, so a charge that is never settled
+  cannot keep a reading history
+- An alert reaches Library operations when more than 10 webhooks fail their signature within 15 minutes, when the
+  reconciliation fails or has not finished before the erasure run starts, or when more than 5% of the settlements of
+  the last 7 days were found only by reconciliation. The erasure run does not wait for the reconciliation, so a failing
+  payment service never delays other erasures.
 
-**Open:** ADR-6 erases the card number from a returned loan on the day its open charge is paid or cancelled, but no
-decision says how `lending` learns that a charge in the payment service has been paid.
+What remains: once a loan is anonymised, `lending` holds nothing to explain its charge with. The desk explains the
+charge only from what the payment service shows (fee kind, amount, date and loan id), never from a title, and a
+waiver is made in the payment service's own tooling. A patron who disputes such a charge, at most 180 days after a
+return or 1 year after a loss, therefore cannot be told which book it was for. This is accepted: keeping the loan id
+would let the charge be joined back to a copy and undo the anonymisation.
+
+Library operations rotates the shared secret of the webhook yearly as a runbook item, which must keep working while
+the payment service retries.
 
 ### Copies can stay in transit
 
@@ -189,7 +203,10 @@ None recorded.
 > [ADR-6: Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md)
 > explains why the backup does not wait for the erasure runs however late they are.
 > [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
-> explains why sign-in relies on the city identity provider and how card linking is guarded. The Consequences of
+> explains why sign-in relies on the city identity provider and how card linking is guarded.
+> [ADR-29: Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md)
+> explains how `lending` learns of payments and why charges on anonymised loans cannot be explained by the library. The
+> Consequences of
 > [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
 > and the union catalogue, and those of
 > [ADR-4](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md) of the risks about loans and

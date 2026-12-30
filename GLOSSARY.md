@@ -6,8 +6,9 @@
 an active adult card lets its holder act as guardian, and a child card becomes one on the 16th birthday.
 
 **Anonymised loan**: a returned loan whose card number has been erased, kept for statistics with copy, branches,
-channel and the checkout and return month only. In a small branch, the copy, branch and exact day together can point
-at one person; a month cannot.
+channel and the checkout and return month only, and no loan id, whether the loan was returned or lost. In a small
+branch, the copy, branch and exact day together can point at one person; a month cannot, and a kept loan id would join
+the loan to a charge in `city-payment-service`.
 
 **Branch**: a library location that holds copies; each copy has exactly one home branch.
 
@@ -41,6 +42,10 @@ state (open, returned, presumed lost or lost). A loan refers to a copy and to a 
 **Local title**: a title a librarian creates for an item missing from the union catalogue, flagged as local and replaced
 by the union record when one appears, matched by International Standard Book Number (ISBN) or by a librarian, and
 keeping its copies. Donations and local pamphlets must still be lendable.
+
+**Open charge**: a charge raised by `lending` that is not yet paid in full, cancelled by `lending` or written off by the
+city (reported as cancelled); a partial payment leaves it open. A returned loan keeps its card number while a charge on
+it is open, but never beyond 180 days after return.
 
 **Patron**: a person or institution holding a valid library card. Borrowing rights attach to the card, so one term
 covers people and schools alike.

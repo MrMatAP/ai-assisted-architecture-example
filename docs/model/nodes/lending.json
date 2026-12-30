@@ -2,5 +2,5 @@
   "unique-id": "lending",
   "node-type": "system",
   "name": "Lending",
-  "description": "Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service and delivers all of it to the other services through an ordered outbox."
+  "description": "Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service, learns by webhook and a nightly check when they are paid, and delivers all of it to the other services through an ordered outbox."
 }

@@ -23,6 +23,12 @@ owners:
   - *From:* #4
 - **US-8** As an operations engineer, I want erasure runs I can re-run safely and see on a dashboard, so that late erasures and backups that did not wait for them are caught at the morning check.
   - *From:* #6
+- **US-9** As a patron, I want my card number taken off a returned loan as soon as I pay its fee, so that the library keeps no reading history for a debt I have settled.
+  - *From:* #29
+- **US-10** As a patron, I want a returned loan anonymised after 180 days even if I still owe on it, so that an unpaid fee never turns into a permanent reading history.
+  - *From:* #29
+- **US-11** As an operations engineer, I want a nightly reconciliation and an alert when it finds what the webhook missed, so that lost payment notifications are caught before they delay an erasure.
+  - *From:* #29
 
 ## Requirements
 - **R-1** `lending` owns loans and is the single source of truth for who has which copy. A loan record holds loan id, copy barcode, card number, checkout branch and channel, checkout date, due date, renewal count, return date and branch, and state (open, returned, presumed lost, lost), and no other patron data.
@@ -77,9 +83,10 @@ owners:
   - *Success:* these hold in a load test at twice the peak.
   - *From:* ADR-4
   - *Satisfies:* borrow-book/R-2
-- **R-16** The card number is erased from a returned loan 30 days after return, or, while a charge on that loan is open, on the day the charge is paid or cancelled, leaving an *anonymised loan* with copy, branches, channel and checkout and return month only; a lost or presumed-lost loan keeps its card number for 1 year after it became lost; the *unchecked* marker and its re-check result are dropped 30 days after the re-check.
-  - *Success:* test loans of each kind hold no card number one day after their date, and the charge stays traceable by loan id in `city-payment-service`.
-  - *From:* ADR-6
+- **R-16** The card number is erased from a returned loan 30 days after return, or, while a charge on that loan is open, on the day the charge is paid or cancelled and at the latest 180 days after return, leaving an *anonymised loan* with copy, branches, channel and checkout and return month only and no loan id; a lost or presumed-lost loan keeps its card number for 1 year after it became lost and then drops its card number and loan id as well; the *unchecked* marker and its re-check result are dropped 30 days after the re-check.
+  - *Success:* test loans of each kind hold no card number one day after their date, a returned loan with an unpaid charge holds none one day after its 180th day, and no anonymised loan, returned or lost, holds a loan id.
+  - *From:* ADR-6, ADR-29
+  - *Satisfies:* return-book/R-5
 - **R-17** `lending` runs one nightly erasure run, after the overdue run and before the nightly backup, that erases and anonymises what fell due under R-16, writes each erasure to the erasure journal (record id, rule, date, never the erased values) and removes journal entries older than 35 days; its application logs are kept 30 days.
   - *Success:* a test record past its date is erased within 3 days, and a second run on the same night leaves every record and the journal unchanged.
   - *From:* ADR-6
@@ -95,8 +102,29 @@ owners:
 - **R-21** At the desk a librarian sees a card's current loans only, after scanning or typing its number; returned loans still carrying the card number are shown only after "patron present" is recorded, end with the card or after 5 minutes idle, and every such look-up goes to the audit log without the loans viewed.
   - *Success:* a desk session idle for 5 minutes, or one without "patron present", shows no returned loan.
   - *From:* ADR-6
+- **R-22** `lending` takes the state of a charge from a signed webhook of `city-payment-service` (HTTPS, JSON body, HMAC signature, shared secret rotated yearly) that carries only charge id and state: it is idempotent on charge id and state, one failing its signature is refused with 401 and counted, one for an unknown or anonymised loan is acknowledged, logged and otherwise ignored, and a card number in a payload is dropped before it is logged or stored. An *open charge* is one raised by `lending` that is not yet paid in full, cancelled by `lending` or written off by the city (reported as cancelled).
+  - *Success:* a duplicate, a retried and a badly signed webhook, one for an unknown loan and one carrying a card number each behave as stated in a test, and the card number appears in no log, metric or loan record.
+  - *From:* ADR-29
+  - *Satisfies:* return-book/R-5
+- **R-23** Every night, after the overdue run and before the erasure run, `lending` asks `city-payment-service` for the state of every open charge on a returned loan; the erasure run does not wait for it, and it can be re-run safely by hand at the morning check.
+  - *Success:* a settlement whose webhook was withheld is found by the next reconciliation, a second reconciliation on the same night changes nothing, and the erasure run starts on time with a reconciliation that failed.
+  - *From:* ADR-29
+  - *Satisfies:* return-book/R-5
+- **R-24** Once a loan is anonymised `lending` no longer raises, cancels or explains its charges; the desk explains such a charge from what `city-payment-service` shows (fee kind, amount, date, loan id), never from a title.
+  - *Success:* in a test, a charge on an anonymised loan cannot be raised, cancelled or explained from `lending`, and the desk's explanation names no title.
+  - *From:* ADR-29
+- **R-25** `lending` logs every webhook and reconciliation result with charge id, loan id, state and signature outcome but no card number, keeping those loan ids only within the 30-day log retention; emits metrics for webhooks received, rejected and duplicate, reconciliation duration and finish time, settlements found only by reconciliation, open charges on returned loans by age and loans anonymised under the 180-day cap; and traces the webhook path to the loan update. Operations must see whether settlements arrive without reading loan data.
+  - *Success:* any settled charge can be traced from webhook or reconciliation to the erasure of its card number from logs and metrics alone, within the 30-day log retention of ADR-6.
+  - *From:* ADR-29
+- **R-26** An alert reaches Library operations when more than 10 webhooks fail their signature within 15 minutes (on-duty phone during staffed hours, otherwise the 07:00 morning check), when the reconciliation fails or has not finished before the erasure run starts (morning check), or when more than 5% of the settlements of the last 7 days were found only by reconciliation (an operations ticket to the payment service's support desk); alerts and ticket text carry counts only, never a card number, loan id or title. At the morning check operations sees whether last night's reconciliation finished and re-runs it by hand, without reading loan data.
+  - *Success:* each alert fires in a test of its condition, no alert or ticket text holds a card number, loan id or title, and a test re-run after a failed night finishes and changes nothing already settled.
+  - *From:* ADR-29
+- **R-27** The webhook endpoint takes about 250 webhooks a day and peaks of 5 per second at 99.5% availability during opening hours, relying on the payment service's 72-hour retries outside them; the reconciliation checks up to 5,000 open charges within 10 minutes, between the overdue run and the erasure run.
+  - *Success:* a load test at twice these figures holds.
+  - *From:* ADR-29
 
 ## Notes
 - The open-reservation check of R-3 depends on the decision on #8; the channels and recipients of reminders on #9.
 - What a renewal does while `membership` is unreachable is not decided by ADR-4 (see renew-loan).
+- Rotating the webhook's shared secret yearly is a runbook item for operations that must keep working while the payment service retries, so that no webhook is lost; it is not a requirement here.
 - `lending` reads a copy's replacement price from `catalogue` (catalogue R-8) when it raises a replacement or damage charge.

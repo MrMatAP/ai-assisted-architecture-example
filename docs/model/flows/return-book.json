@@ -27,6 +27,11 @@
       "description": "Scan a copy in transit back on shelf when it arrives at its home branch",
       "relationship-unique-id": "librarian-interacts-with-catalogue",
       "sequence-number": 5
+    },
+    {
+      "description": "Learn that the late fee was paid or cancelled, so that the card number can be erased from the returned loan",
+      "relationship-unique-id": "city-payment-service-reports-charge-state-to-lending",
+      "sequence-number": 6
     }
   ]
 }
