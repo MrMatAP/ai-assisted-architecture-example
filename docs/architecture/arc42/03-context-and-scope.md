@@ -232,4 +232,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.0.11. Generated from the sources; do not edit.*
+*Architecture v1.0.18. Generated from the sources; do not edit.*

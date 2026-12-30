@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "methodology": "0.1.40",
+  "methodology": "0.1.42",
   "brand": "docs/brand",
   "roles": {
     "lead_architect": "MrMatAP",

@@ -57,4 +57,4 @@ local title), with author, title, edition and subjects. Patrons look for titles,
 
 ---
 
-*Architecture v1.0.11. Generated from the sources; do not edit.*
+*Architecture v1.0.18. Generated from the sources; do not edit.*
