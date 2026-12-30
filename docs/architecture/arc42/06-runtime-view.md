@@ -351,4 +351,4 @@ Spec: [return-book](../specs/flows/return-book.md)
 
 ---
 
-*Architecture v1.0.23. Generated from the sources; do not edit.*
+*Architecture v1.0.24. Generated from the sources; do not edit.*
