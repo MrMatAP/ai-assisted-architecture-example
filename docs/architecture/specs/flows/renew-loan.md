@@ -7,8 +7,8 @@ A patron renews a loan in the patron portal, through a guardian-linked account, 
 | # | Step | From | To | Protocol |
 |---|---|---|---|---|
 | 1 | Ask to renew a loan in the portal | Patron | Patron portal |  |
-| 2 | Renew through the one lending operation every channel uses | Patron portal | Lending |  |
-| 3 | Ask whether the card may borrow now | Lending | Membership |  |
+| 2 | Renew through the one lending operation every channel uses | Patron portal | Lending | HTTPS |
+| 3 | Ask whether the card may borrow now | Lending | Membership | HTTPS |
 
 ## User stories
 - **US-1** As a patron, I want to renew my loan in the portal, so that I can keep reading without a trip to the library.
@@ -61,4 +61,4 @@ Source: [docs/specs/flows/renew-loan.md](../../../specs/flows/renew-loan.md) · 
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

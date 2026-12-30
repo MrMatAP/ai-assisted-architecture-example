@@ -86,7 +86,8 @@
     "docs/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md",
     "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md",
     "docs/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md",
-    "docs/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md"
+    "docs/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md",
+    "docs/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md"
   ],
   "relationships": [
     {
@@ -115,7 +116,11 @@
           }
         }
       },
-      "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge."
+      "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge.",
+      "protocol": "AMQP",
+      "metadata": {
+        "specification": "docs/interfaces/copy-events.asyncapi.yaml"
+      }
     },
     {
       "unique-id": "city-payment-service-reports-charge-state-to-lending",
@@ -130,7 +135,10 @@
         }
       },
       "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan.",
-      "protocol": "HTTPS"
+      "protocol": "HTTPS",
+      "metadata": {
+        "specification": "https://developer.city.example/payments/v3/webhooks.html"
+      }
     },
     {
       "unique-id": "lending-publishes-loan-events-to-membership",
@@ -144,7 +152,11 @@
           }
         }
       },
-      "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue."
+      "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue.",
+      "protocol": "AMQP",
+      "metadata": {
+        "specification": "docs/interfaces/loan-events.asyncapi.yaml"
+      }
     },
     {
       "unique-id": "lending-publishes-loan-events-to-notifier",
@@ -158,7 +170,11 @@
           }
         }
       },
-      "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise."
+      "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise.",
+      "protocol": "AMQP",
+      "metadata": {
+        "specification": "docs/interfaces/loan-events.asyncapi.yaml"
+      }
     },
     {
       "unique-id": "lending-raises-charges-in-city-payment-service",
@@ -172,7 +188,11 @@
           }
         }
       },
-      "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed."
+      "description": "Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed.",
+      "protocol": "HTTPS",
+      "metadata": {
+        "specification": "https://developer.city.example/payments/v3/openapi.json"
+      }
     },
     {
       "unique-id": "lending-uses-catalogue",
@@ -186,7 +206,11 @@
           }
         }
       },
-      "description": "Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox."
+      "description": "Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox.",
+      "protocol": "HTTPS",
+      "metadata": {
+        "specification": "docs/interfaces/catalogue-api.openapi.yaml"
+      }
     },
     {
       "unique-id": "lending-uses-membership",
@@ -200,7 +224,11 @@
           }
         }
       },
-      "description": "Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again."
+      "description": "Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again.",
+      "protocol": "HTTPS",
+      "metadata": {
+        "specification": "docs/interfaces/membership-api.openapi.yaml"
+      }
     },
     {
       "unique-id": "librarian-interacts-with-catalogue",
@@ -318,7 +346,11 @@
           }
         }
       },
-      "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out."
+      "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out.",
+      "protocol": "HTTPS",
+      "metadata": {
+        "specification": "docs/interfaces/lending-api.openapi.yaml"
+      }
     },
     {
       "unique-id": "patron-portal-uses-membership",

@@ -6,7 +6,8 @@
 
 This section is for architects, Library operations and the privacy expert. It names the known risks, what keeps each in
 check, who acts when it happens, and what is still open. Open deferrals, when there are any, are generated from
-`docs/deferrals.yml`.
+`docs/deferrals.yml`. The risks since ADR-32 are the city's message broker, the interface documents not yet written and
+how a charge is explained and billed.
 
 ## Risks
 
@@ -158,7 +159,7 @@ What keeps it in check (ADR-4, points 11, 13, 21 and 22; ADR-29):
 
 - Unpaid fees never block borrowing, so the payment service is never on the checkout path
 - Charges wait in the ordered outbox while the service is down and are delivered once it answers
-- A charge carries only loan id, card number, fee kind, amount and date, never the title, author, barcode or branch
+- A charge carries only the charge id and the amount, never a card number, name or title (ADR-32, point 9)
 - `lending` learns of a payment or cancellation from a signed webhook and checks every open charge on a returned loan
   again each night, so a lost webhook does not keep a card number on a loan
 - A returned loan gives up its card number at the latest 180 days after return, so a charge that is never settled
@@ -168,14 +169,45 @@ What keeps it in check (ADR-4, points 11, 13, 21 and 22; ADR-29):
   the last 7 days were found only by reconciliation. The erasure run does not wait for the reconciliation, so a failing
   payment service never delays other erasures.
 
-What remains: once a loan is anonymised, `lending` holds nothing to explain its charge with. The desk explains the
-charge only from what the payment service shows (fee kind, amount, date and loan id), never from a title, and a
-waiver is made in the payment service's own tooling. A patron who disputes such a charge, at most 180 days after a
-return or 1 year after a loss, therefore cannot be told which book it was for. This is accepted: keeping the loan id
-would let the charge be joined back to a copy and undo the anonymisation.
+What remains: once a loan is anonymised, `lending` holds nothing to explain its charge with, and a waiver is made in
+the payment service's own tooling. A patron who disputes such a charge, at most 180 days after a return or 1 year after
+a loss, therefore cannot be told which book it was for. This is accepted: keeping the loan id would undo the
+anonymisation.
 
-Library operations rotates the shared secret of the webhook yearly as a runbook item, which must keep working while
-the payment service retries.
+Library operations rotates the shared secret of the webhook yearly. ADR-32 requires that the rotation loses no webhook:
+the old and the new secret are both accepted during an overlap.
+
+### How a charge is explained and billed
+
+A charge holds the charge id and the amount only (ADR-32, point 9).
+
+**Open:** how the desk explains a charge to a patron, and how the city bills a patron when the charge carries no loan id
+or card number, is for the engineers to settle.
+
+### The broker belongs to the city
+
+The loan events and lost-copy events pass through a broker that the city's IT department runs and patches. A broker
+outage stops the events, though not the desk, which never waits on them.
+
+What keeps it in check (ADR-32, points 12 and 19):
+
+- Library operations owns the queues, bindings and dead-letter replay of the library's components, and the owner of
+  each consumer writes a runbook entry for replaying its dead-letter queue before hand-off
+- Alerts reach Library operations when a dead-letter queue holds a message for 15 minutes or a queue holds more than
+  1,000 messages for 15 minutes
+- A message that nobody has consumed or replayed is deleted after 7 days, and the broker is not backed up
+
+**Open:** a named city contact and an escalation path for a broker outage are not recorded yet, and access for the
+library's monitoring to the broker's queue depth and dead-letter counts is requested from the city and is outside the
+library's control. The two alerts above read those figures, so they depend on that access.
+
+A message that waits longer than 7 days, for example over a long holiday closure, is gone and cannot be replayed.
+
+### The interface documents are not written yet
+
+The model names the OpenAPI and AsyncAPI documents under `docs/interfaces/`, and the engineers' contract tests rest on
+them. The documents themselves do not exist yet, so for now the relationships name a specification that nobody can
+open. They must be written before engineers can build and test against them.
 
 ### Copies can stay in transit
 
@@ -207,7 +239,9 @@ None recorded.
 > [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
 > explains why sign-in relies on the city identity provider and how card linking is guarded.
 > [ADR-29: Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md)
-> explains how `lending` learns of payments and why charges on anonymised loans cannot be explained by the library. The
+> explains how `lending` learns of payments and why charges on anonymised loans cannot be explained by the library.
+> [ADR-32: Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md)
+> explains the interfaces, the broker and the 7-day window. The
 > Consequences of
 > [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
 > and the union catalogue, and those of
@@ -236,4 +270,4 @@ None recorded.
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

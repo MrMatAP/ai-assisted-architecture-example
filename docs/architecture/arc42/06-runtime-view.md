@@ -8,9 +8,9 @@ This page is for library staff, engineers and the city's privacy and operations 
 particular. After reading it, you know what happens, step by step, when a patron borrows and returns a copy and renews
 a loan, what changes when a building block is down, and what the nightly overdue run does while the branches are
 closed. You also know how the nightly reconciliation and the payment service's webhook tell `lending` that a charge is
-settled, how a patron signs in to `patron-portal`, how a card is linked to a city identity, how a child
-signs in with a guardian-linked account, what still works while the city identity provider is down and how a librarian
-signs in to the desk tooling.
+settled, how a loan event travels from `lending` to its consumers, how a patron signs in to `patron-portal`, how a
+card is linked to a city identity, how a child signs in with a guardian-linked account, what still works while the city
+identity provider is down and how a librarian signs in to the desk tooling.
 
 The three loan flows and the patron sign-in (`patron-sign-in`) are flows of the model and are drawn below this text.
 Card linking and the child's sign-in are variations of the patron sign-in. The nightly overdue run, the provider outage
@@ -81,9 +81,12 @@ the copy's current state.
 A returned loan keeps its card number while a charge on it is open, so `lending` must learn when the charge is settled:
 
 1. The patron pays in the city payment service, or the city cancels or writes off the charge.
-2. The payment service calls the webhook of `lending` with the charge id and the state, signed with the shared secret.
-3. `lending` checks the signature and then updates the loan. A badly signed webhook is refused with 401 and counted. One
-   for an unknown or anonymised loan is acknowledged and ignored. A duplicate or retry changes nothing.
+2. The payment service calls the webhook of `lending` with the charge id, the state and a timestamp, signed with the
+   shared secret.
+3. `lending` checks the signature over the raw body, in constant time, before it parses anything, and then checks the
+   timestamp. A badly signed webhook is refused with 401 and counted, and its body is never logged. A webhook older
+   than 5 minutes is refused as well, so a recorded one cannot be replayed. Only then does `lending` update the loan.
+   One for an unknown or anonymised loan is acknowledged and ignored. A duplicate or retry changes nothing.
 4. The card number is erased from the returned loan on that day, which leaves an anonymised loan with no loan id.
 
 The payment service retries a webhook for 72 hours. What is still missing then is found by the nightly reconciliation,
@@ -145,7 +148,8 @@ Later, when a librarian marks the copy lost in `catalogue`, `catalogue` tells `l
 `lending` publishes the lost event and raises a replacement charge of the copy's replacement price plus 5.00. A return
 of the copy, or the librarian's lost marking, clears the suspension.
 
-Every event is keyed by loan id, event kind and due date. A second overdue run on the same night therefore changes
+Every event is keyed by loan id, event kind and due date; see [A loan event reaches its consumers](#a-loan-event-reaches-its-consumers).
+A second overdue run on the same night therefore changes
 nothing: no reminder is sent twice, no charge is raised twice, and no loan moves to presumed lost or onto the desk
 worklist a second time.
 
@@ -158,6 +162,34 @@ every open charge on a returned loan and settles those whose webhook never arriv
 up to 5,000 open charges. The erasure runs do not wait for it: if it has failed or is not finished when they start, an
 alert is raised and they go on. At the morning check, operations sees whether it finished and re-runs it by hand; a
 re-run changes nothing already settled.
+
+## A loan event reaches its consumers
+
+Take a loan whose due date passed 14 days ago. The overdue run of `lending` publishes its day-14 event:
+
+1. `lending` publishes the event, carrying the card number, loan id, event kind and due date, to the exchange
+   `loan-events` of the city's broker. It carries a W3C traceparent as an AMQP header.
+2. The broker puts a copy into the durable queue of each consumer bound to that event kind. `membership` takes the
+   day-14, returned and lost events, and `notifier` takes the reminders.
+3. Events of one loan are routed by loan id to a single active consumer, so they are handled in order.
+4. The consumer handles the event. `membership` suspends the card. `notifier` looks up the contact through
+   `membership` at the moment it sends, because the event holds no name or contact details.
+5. If handling fails, the broker delivers it again. After 5 failed attempts it moves the message to the dead-letter
+   queue of that queue.
+
+Delivery is at-least-once, so a consumer may see the same event twice. It recognises the event by loan id, event kind
+and due date and changes nothing the second time.
+
+An alert reaches Library operations when a dead-letter queue holds a message for 15 minutes. Once the owner of the
+consumer has fixed the cause, Operations replays the dead letters by the owner's runbook entry; see
+[Quality requirements](10-quality-requirements.md#a-loan-event-gets-stuck).
+
+The broker deletes a message that nobody has consumed or replayed after 7 days. A message that waits longer than that,
+for example over a long holiday closure, is gone and cannot be replayed. The owner of each consumer writes a runbook
+entry for replaying the dead-letter queue of its queue (ADR-32, point 21).
+
+A lost copy comes the other way. When a librarian marks a copy lost, `catalogue` publishes an event, carrying the copy
+and no patron data, to the exchange `copy-events`, and `lending` consumes it and turns the loan lost.
 
 ## Patron sign-in
 
@@ -235,8 +267,10 @@ leavers process removes them.
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md);
 > the sign-in scenarios come from ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md);
-> and the settlement of a charge and the reconciliation come from ADR-29,
-> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
+> the settlement of a charge and the reconciliation come from ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md);
+> and the path of a loan event and the checks on the webhook come from ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
 > Their requirements are in the flow specifications [Borrow book](../specs/flows/borrow-book.md),
 > [Return book](../specs/flows/return-book.md), [Renew loan](../specs/flows/renew-loan.md) and
 > [patron sign-in](../specs/flows/patron-sign-in.md), and in the
@@ -317,4 +351,4 @@ Spec: [return-book](../specs/flows/return-book.md)
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

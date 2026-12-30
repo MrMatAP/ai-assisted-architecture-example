@@ -65,8 +65,8 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 | Relationship | From | To | Protocol |
 |---|---|---|---|
 | Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run. | Catalogue | Regional union catalogue |  |
-| Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge. | Catalogue | Lending |  |
-| Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox. | Lending | Catalogue |  |
+| Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge. | Catalogue | Lending | AMQP |
+| Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox. | Lending | Catalogue | HTTPS |
 | The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf. | Librarian | Catalogue |  |
 
 ## Controls and disciplines
@@ -78,6 +78,7 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-5](../../../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md): The catalogue owns titles, copies and their states
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
+- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -92,4 +93,4 @@ Source: [docs/specs/components/catalogue.md](../../../specs/components/catalogue
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

@@ -29,7 +29,7 @@ Delivers reminders to patrons from the loan events lending publishes; decides ho
 
 | Relationship | From | To | Protocol |
 |---|---|---|---|
-| Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise. | Lending | Notifier |  |
+| Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise. | Lending | Notifier | AMQP |
 
 ## Controls and disciplines
 
@@ -38,6 +38,7 @@ Delivers reminders to patrons from the loan events lending publishes; decides ho
 ## Decisions
 
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
+- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -52,4 +53,4 @@ Source: [docs/specs/components/notifier.md](../../../specs/components/notifier.m
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*
