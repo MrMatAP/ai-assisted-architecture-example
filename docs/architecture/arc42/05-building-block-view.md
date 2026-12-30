@@ -7,7 +7,8 @@
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know why
 one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, another,
 `catalogue`, owns titles, copies and their states, and a third, `lending`, owns loans; what `notifier` does with the
-loan events; what each owns, and what `patron-portal` and the rest of Library lending may ask of them.
+loan events; what each owns, and what `patron-portal` and the rest of Library lending may ask of them. You also know
+the protocol and specification of each boundary of `lending`, and how loan events travel between the building blocks.
 
 ## Membership
 
@@ -237,9 +238,10 @@ What a renewal does while `membership` is unreachable is not decided; ADR-4 cove
 
 ### How lending learns that a charge is settled
 
-`lending` exposes a webhook endpoint for the city payment service. A webhook carries a charge id and a state, nothing
-else, and `lending` checks its signature before it looks at anything. A webhook that fails the check is refused with 401
-and counted. One for an unknown or anonymised loan is acknowledged, logged and otherwise ignored. A retry or a duplicate
+`lending` exposes a webhook endpoint for the city payment service, `/v1/webhooks/payment-state`, documented in its API
+specification. A webhook carries a charge id, a state and a timestamp, nothing else, and `lending` checks its signature
+before it looks at anything. A webhook that fails the check, or whose timestamp is too old, is refused (a bad signature
+with 401) and counted. One for an unknown or anonymised loan is acknowledged, logged and otherwise ignored. A retry or a duplicate
 changes nothing, because the endpoint is idempotent on charge id and state.
 
 Every night `lending` also runs a reconciliation: after the overdue run and before the erasure runs it asks the payment
@@ -252,6 +254,41 @@ An *open charge* is one that `lending` raised and that is not yet paid in full, 
 the city, which the payment service reports as cancelled. A partial payment leaves it open. Once a loan is anonymised,
 `lending` no longer raises, cancels or explains its charges; see
 [Privacy of charges](08-crosscutting-concepts.md#privacy-of-charges).
+
+### How lending talks to its neighbours
+
+Every boundary of `lending` names a protocol and a specification, so an engineer can build and test one side without
+asking the team on the other (ADR-32).
+
+| **Boundary** | **Protocol** | **Specification, owned by** |
+| --- | --- | --- |
+| `lending` asks `membership` | HTTPS, JSON body | `docs/interfaces/membership-api.openapi.yaml`, `membership` |
+| `lending` asks `catalogue`, and sets copy states | HTTPS, JSON body; copy-state changes from the outbox are idempotent PUTs | `docs/interfaces/catalogue-api.openapi.yaml`, `catalogue` |
+| `patron-portal`, desk and kiosks use `lending` | HTTPS, JSON body | `docs/interfaces/lending-api.openapi.yaml`, `lending` |
+| Loan events to `membership` and `notifier` | AMQP 0-9-1 with TLS, exchange `loan-events` | `docs/interfaces/loan-events.asyncapi.yaml`, `lending` |
+| `catalogue` reports lost copies to `lending` | AMQP 0-9-1 with TLS, exchange `copy-events` | `docs/interfaces/copy-events.asyncapi.yaml`, `catalogue` |
+| `lending` raises charges | HTTPS, JSON body, payment service REST API v3 | The payment service's OpenAPI document, the city |
+| The payment service reports a charge state | HTTPS POST, signed in `X-Payment-Signature` | The payment service's webhook description, the city |
+
+The OpenAPI and AsyncAPI documents are named in the model but are not written yet.
+
+OpenAPI documents live in this repository under `docs/interfaces/`, because the service repositories do not exist yet
+and the reference must resolve from the architecture. The providing component owns each, with the major version in the
+path (`/v1/`). A breaking change becomes a new major version that runs side by side with the old one until every
+consumer has moved. The desk and the kiosks use the same API as the portal, so there is one contract to test. Each
+provider's build runs a contract test that validates its specification and its example messages.
+
+Loan events go on one topic exchange, `loan-events`, of the city's managed broker. `membership` and `notifier` each
+have their own durable queue, bound to the event kinds that component consumes, so a slow consumer never holds back the
+other. Delivery is at-least-once, and order per loan is kept by routing on the loan id to a single active consumer.
+Consumers are idempotent on loan id, event kind and due date, so duplicates and retries, which are normal, change
+nothing. A message is dead-lettered after 5 failed attempts. `catalogue` reports a lost copy as an event on the
+exchange `copy-events` of the same broker; the event carries the copy and no patron data.
+
+Kafka for the loan events was rejected, because the city already runs the broker and the volume, about 2,000 events a
+day, is small. A synchronous call for lost copies was rejected, because it would need an outbox in `catalogue` too.
+Calls and handlers are logged, measured and traced, and the privacy rules of the events are in
+[Crosscutting concepts](08-crosscutting-concepts.md#interfaces-and-the-broker-without-patron-data).
 
 ## Why lending owns loans
 
@@ -272,8 +309,9 @@ librarian scans it at its home branch.
 due-in-3-days and overdue day 1, 7 and 14 events; `notifier` decides how. It never delivers the same event twice: it
 recognises each event by its loan id, event kind and due date.
 
-An event carries only the loan id, event kind, due date and card number, and `notifier` uses the card number only to
-find the recipient; where it looks up the recipient is part of
+An event carries only the loan id, event kind, due date and card number. `notifier` uses the card number only to find
+the recipient, and looks up the contact through `membership` at the moment it sends; the event never holds a name or
+contact details. Where else `notifier` looks up the recipient is part of
 [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9). A reminder names no card number and
 no barcode, and no title either, for example "1 item is due on 12 March, see the portal". A reminder that someone else
 sees must not reveal what the patron reads, so a title appears only if #9 allows it on purpose.
@@ -307,8 +345,10 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
-> and ADR-29,
-> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
+> ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
+> and ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
 > The requirements are collected in the component specifications of
 > [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md),
 > [`catalogue`](../specs/components/catalogue.md), [`lending`](../specs/components/lending.md) and
@@ -340,4 +380,4 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

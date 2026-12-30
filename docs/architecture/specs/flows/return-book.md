@@ -7,9 +7,9 @@ A copy is returned at any branch, at the desk, at a kiosk or in a book drop; len
 | # | Step | From | To | Protocol |
 |---|---|---|---|---|
 | 1 | Scan the copy at a kiosk, at the desk or from the book drop | Patron | Lending |  |
-| 2 | Close the loan and have catalogue set the copy on shelf, or in transit when returned away from its home branch | Lending | Catalogue |  |
-| 3 | Publish the returned event so that membership can lift a suspension | Lending | Membership |  |
-| 4 | Raise the late fee once, if the loan was overdue | Lending | City payment service |  |
+| 2 | Close the loan and have catalogue set the copy on shelf, or in transit when returned away from its home branch | Lending | Catalogue | HTTPS |
+| 3 | Publish the returned event so that membership can lift a suspension | Lending | Membership | AMQP |
+| 4 | Raise the late fee once, if the loan was overdue | Lending | City payment service | HTTPS |
 | 5 | Scan a copy in transit back on shelf when it arrives at its home branch | Librarian | Catalogue |  |
 | 6 | Learn that the late fee was paid or cancelled, so that the card number can be erased from the returned loan | City payment service | Lending | HTTPS |
 
@@ -64,8 +64,8 @@ A copy is returned at any branch, at the desk, at a kiosk or in a book drop; len
 | R-1 | A copy can be returned at any branch, at the desk, at a kiosk or in a book drop; `lending` closes the loan at the first scan and records the return branch, and has `catalogue` set the copy on shelf at its home branch or in transit elsewhere, until the librarian's arrival scan at the home branch sets it on shelf. | [lending/R-4](../components/lending.md) |
 | R-2 | A book-drop return is dated to the last day the branch was open before the scan. | [lending/R-4](../components/lending.md) |
 | R-3 | An overdue return raises one late fee of 0.20 per opening day overdue, capped at 6.00 per copy, never on child or institutional cards, as a charge carrying only loan id, card number, fee kind, amount and date. | [lending/R-6](../components/lending.md) |
-| R-4 | A return publishes the returned event after the loan's earlier events, and `membership` lifts the card's suspension once no loan of the card is more than 14 days overdue and no other cause holds. | [lending/R-5](../components/lending.md) |
-| R-5 | The card number leaves a returned loan on the day its late fee is paid or cancelled, and in any case 180 days after return, whatever the state of the charge; from then on the debt is tracked by `city-payment-service` alone. | [lending/R-16](../components/lending.md), [lending/R-22](../components/lending.md), [lending/R-23](../components/lending.md) |
+| R-4 | A return publishes the returned event after the loan's earlier events, and `membership` lifts the card's suspension once no loan of the card is more than 14 days overdue and no other cause holds. | [lending/R-28](../components/lending.md), [lending/R-5](../components/lending.md) |
+| R-5 | The card number leaves a returned loan on the day its late fee is paid or cancelled, and in any case 180 days after return, whatever the state of the charge; from then on the debt is tracked by `city-payment-service` alone. | [lending/R-16](../components/lending.md), [lending/R-22](../components/lending.md), [lending/R-23](../components/lending.md), [lending/R-31](../components/lending.md) |
 
 ## Decisions
 
@@ -85,4 +85,4 @@ Source: [docs/specs/flows/return-book.md](../../../specs/flows/return-book.md) Â
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

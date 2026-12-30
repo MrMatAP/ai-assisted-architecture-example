@@ -57,7 +57,7 @@ named on them as guardian or responsible teacher.
 |---|---|---|---|
 | Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in. | Patron | Patron portal |  |
 | The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. | Patron portal | City identity provider | HTTPS |
-| The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out. | Patron portal | Lending |  |
+| The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out. | Patron portal | Lending | HTTPS |
 | The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. | Patron portal | Membership | HTTPS |
 
 ## Controls and disciplines
@@ -69,6 +69,7 @@ named on them as guardian or responsible teacher.
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
 - [ADR-7](../../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
+- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -83,4 +84,4 @@ Source: [docs/specs/components/patron-portal.md](../../../specs/components/patro
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

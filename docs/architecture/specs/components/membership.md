@@ -104,8 +104,8 @@ link.
 
 | Relationship | From | To | Protocol |
 |---|---|---|---|
-| Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue. | Lending | Membership |  |
-| Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again. | Lending | Membership |  |
+| Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue. | Lending | Membership | AMQP |
+| Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again. | Lending | Membership | HTTPS |
 | At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand. | Librarian | Membership |  |
 | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. | Membership | City resident register |  |
 | The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. | Membership | Library staff directory | HTTPS |
@@ -121,6 +121,7 @@ link.
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
 - [ADR-7](../../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
+- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -135,4 +136,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*

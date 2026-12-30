@@ -7,9 +7,9 @@ A patron checks out a copy at a self-service kiosk, or a librarian at the desk; 
 | # | Step | From | To | Protocol |
 |---|---|---|---|---|
 | 1 | Scan the card and the copy at a kiosk or at the desk | Patron | Lending |  |
-| 2 | Ask whether the card may borrow now | Lending | Membership |  |
-| 3 | Look up the copy by barcode, on shelf or in transit | Lending | Catalogue |  |
-| 4 | Record the loan, then have catalogue set the copy on loan through the outbox | Lending | Catalogue |  |
+| 2 | Ask whether the card may borrow now | Lending | Membership | HTTPS |
+| 3 | Look up the copy by barcode, on shelf or in transit | Lending | Catalogue | HTTPS |
+| 4 | Record the loan, then have catalogue set the copy on loan through the outbox | Lending | Catalogue | HTTPS |
 
 ## User stories
 - **US-1** As a patron, I want to borrow a book at the desk or a kiosk, so that I can take it home for three weeks.
@@ -68,4 +68,4 @@ Source: [docs/specs/flows/borrow-book.md](../../../specs/flows/borrow-book.md) Â
 
 ---
 
-*Architecture v1.0.19. Generated from the sources; do not edit.*
+*Architecture v1.0.20. Generated from the sources; do not edit.*
