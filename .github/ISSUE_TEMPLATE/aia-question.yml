@@ -28,6 +28,11 @@ body:
       options:
         - "new (propose a label)"
         - "component::catalogue"
+        - "component::lending"
         - "component::membership"
+        - "component::notifier"
         - "component::patron-portal"
+        - "flow::borrow-book"
         - "flow::patron-sign-in"
+        - "flow::renew-loan"
+        - "flow::return-book"
