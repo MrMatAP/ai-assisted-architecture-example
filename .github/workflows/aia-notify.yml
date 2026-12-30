@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   aia:
-    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-notify.yml@25590ff98e9384f0501f9974345295204a1317af # v0.1.42
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-notify.yml@cfe08826ca22ecec160279d8c7eb31a2506f95e2 # v0.1.44
