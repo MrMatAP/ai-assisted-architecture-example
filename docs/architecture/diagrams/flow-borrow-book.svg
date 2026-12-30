@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="6927" height="1028" viewBox="0 0 6927 1028" font-family="DejaVu Sans">
+<svg xmlns="http://www.w3.org/2000/svg" width="8214" height="1028" viewBox="0 0 8214 1028" font-family="DejaVu Sans">
 <defs>
 <symbol id="icon-actor" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M4 22c0-5 3.6-8 8-8s8 3 8 8z" fill="currentColor"/></symbol>
 <symbol id="icon-webclient" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="4" width="20" height="4" fill="currentColor"/></symbol>
@@ -15,128 +15,130 @@
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="32" y="56" font-size="22" font-weight="bold" fill="#1f2933">Flow: Borrow book</text>
 <text x="32" y="78" font-size="12" fill="#5f6b7a">A patron checks out a copy at a self-service kiosk, or a librarian at the desk; lending records the loan for 21 days.</text>
-<line x1="32" y1="92" x2="6895" y2="92" stroke="#a3acb9" stroke-width="1"/>
+<line x1="32" y1="92" x2="8182" y2="92" stroke="#a3acb9" stroke-width="1"/>
 <g transform="translate(32 104)">
 <g id="n-catalogue">
-<rect x="1528" y="597" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="1540" y="614" width="22" height="22" color="#9aa5b1"/>
-<text x="1572" y="622" font-size="13" font-weight="bold" fill="#1f2933">Catalogue</text>
-<text x="1572" y="638" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="826" y="199" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="838" y="216" width="22" height="22" color="#9aa5b1"/>
+<text x="870" y="224" font-size="13" font-weight="bold" fill="#1f2933">Catalogue</text>
+<text x="870" y="240" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-city-identity-provider" opacity="0.2">
-<rect x="5049" y="398" width="214" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="5061" y="415" width="22" height="22" color="#9aa5b1"/>
-<text x="5093" y="423" font-size="13" font-weight="bold" fill="#1f2933">City identity provider</text>
-<text x="5093" y="439" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="6336" y="398" width="214" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="6348" y="415" width="22" height="22" color="#9aa5b1"/>
+<text x="6380" y="423" font-size="13" font-weight="bold" fill="#1f2933">City identity provider</text>
+<text x="6380" y="439" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-city-payment-service" opacity="0.2">
-<rect x="2340" y="597" width="211" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="2352" y="614" width="22" height="22" color="#9aa5b1"/>
-<text x="2384" y="622" font-size="13" font-weight="bold" fill="#1f2933">City payment service</text>
-<text x="2384" y="638" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="3104" y="199" width="211" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="3116" y="216" width="22" height="22" color="#9aa5b1"/>
+<text x="3148" y="224" font-size="13" font-weight="bold" fill="#1f2933">City payment service</text>
+<text x="3148" y="240" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-city-resident-register" opacity="0.2">
-<rect x="4223" y="796" width="213" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="4235" y="813" width="22" height="22" color="#9aa5b1"/>
-<text x="4267" y="821" font-size="13" font-weight="bold" fill="#1f2933">City resident register</text>
-<text x="4267" y="837" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="1898" y="796" width="213" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="1910" y="813" width="22" height="22" color="#9aa5b1"/>
+<text x="1942" y="821" font-size="13" font-weight="bold" fill="#1f2933">City resident register</text>
+<text x="1942" y="837" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-lending">
-<rect x="3310" y="398" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="3322" y="415" width="22" height="22" color="#9aa5b1"/>
-<text x="3354" y="423" font-size="13" font-weight="bold" fill="#1f2933">Lending</text>
-<text x="3354" y="439" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="1978" y="398" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="1990" y="415" width="22" height="22" color="#9aa5b1"/>
+<text x="2022" y="423" font-size="13" font-weight="bold" fill="#1f2933">Lending</text>
+<text x="2022" y="439" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-librarian" opacity="0.2">
-<rect x="3321" y="199" width="123" height="56" rx="8" fill="#fff4e6" stroke="#b35c00" stroke-width="1.5"/>
-<use href="#icon-actor" x="3333" y="216" width="22" height="22" color="#b35c00"/>
-<text x="3365" y="224" font-size="13" font-weight="bold" fill="#1f2933">Librarian</text>
-<text x="3365" y="240" font-size="11" fill="#5f6b7a">Person</text>
+<rect x="1526" y="0" width="123" height="56" rx="8" fill="#fff4e6" stroke="#b35c00" stroke-width="1.5"/>
+<use href="#icon-actor" x="1538" y="17" width="22" height="22" color="#b35c00"/>
+<text x="1570" y="25" font-size="13" font-weight="bold" fill="#1f2933">Librarian</text>
+<text x="1570" y="41" font-size="11" fill="#5f6b7a">Person</text>
 </g>
 <g id="n-library-staff-directory" opacity="0.2">
-<rect x="4927" y="796" width="218" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="4939" y="813" width="22" height="22" color="#9aa5b1"/>
-<text x="4971" y="821" font-size="13" font-weight="bold" fill="#1f2933">Library staff directory</text>
-<text x="4971" y="837" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="2147" y="796" width="218" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="2159" y="813" width="22" height="22" color="#9aa5b1"/>
+<text x="2191" y="821" font-size="13" font-weight="bold" fill="#1f2933">Library staff directory</text>
+<text x="2191" y="837" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-membership">
-<rect x="4938" y="597" width="147" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="4950" y="614" width="22" height="22" color="#9aa5b1"/>
-<text x="4982" y="622" font-size="13" font-weight="bold" fill="#1f2933">Membership</text>
-<text x="4982" y="638" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="1956" y="597" width="147" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="1968" y="614" width="22" height="22" color="#9aa5b1"/>
+<text x="2000" y="622" font-size="13" font-weight="bold" fill="#1f2933">Membership</text>
+<text x="2000" y="638" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-notifier" opacity="0.2">
-<rect x="3867" y="597" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="3879" y="614" width="22" height="22" color="#9aa5b1"/>
-<text x="3911" y="622" font-size="13" font-weight="bold" fill="#1f2933">Notifier</text>
-<text x="3911" y="638" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="3469" y="597" width="146" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="3481" y="614" width="22" height="22" color="#9aa5b1"/>
+<text x="3513" y="622" font-size="13" font-weight="bold" fill="#1f2933">Notifier</text>
+<text x="3513" y="638" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-patron">
-<rect x="783" y="0" width="106" height="56" rx="8" fill="#fff4e6" stroke="#b35c00" stroke-width="1.5"/>
-<use href="#icon-actor" x="795" y="17" width="22" height="22" color="#b35c00"/>
-<text x="827" y="25" font-size="13" font-weight="bold" fill="#1f2933">Patron</text>
-<text x="827" y="41" font-size="11" fill="#5f6b7a">Person</text>
+<rect x="2017" y="0" width="106" height="56" rx="8" fill="#fff4e6" stroke="#b35c00" stroke-width="1.5"/>
+<use href="#icon-actor" x="2029" y="17" width="22" height="22" color="#b35c00"/>
+<text x="2061" y="25" font-size="13" font-weight="bold" fill="#1f2933">Patron</text>
+<text x="2061" y="41" font-size="11" fill="#5f6b7a">Person</text>
 </g>
 <g id="n-patron-portal" opacity="0.2">
-<rect x="4328" y="199" width="154" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="4340" y="216" width="22" height="22" color="#9aa5b1"/>
-<text x="4372" y="224" font-size="13" font-weight="bold" fill="#1f2933">Patron portal</text>
-<text x="4372" y="240" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="5615" y="199" width="154" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="5627" y="216" width="22" height="22" color="#9aa5b1"/>
+<text x="5659" y="224" font-size="13" font-weight="bold" fill="#1f2933">Patron portal</text>
+<text x="5659" y="240" font-size="11" fill="#5f6b7a">External system</text>
 </g>
 <g id="n-regional-union-catalogue" opacity="0.2">
-<rect x="1479" y="796" width="243" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
-<use href="#icon-system" x="1491" y="813" width="22" height="22" color="#9aa5b1"/>
-<text x="1523" y="821" font-size="13" font-weight="bold" fill="#1f2933">Regional union catalogue</text>
-<text x="1523" y="837" font-size="11" fill="#5f6b7a">External system</text>
+<rect x="1092" y="398" width="243" height="56" rx="8" fill="#f5f5f6" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<use href="#icon-system" x="1104" y="415" width="22" height="22" color="#9aa5b1"/>
+<text x="1136" y="423" font-size="13" font-weight="bold" fill="#1f2933">Regional union catalogue</text>
+<text x="1136" y="439" font-size="11" fill="#5f6b7a">External system</text>
 </g>
-<path d="M1601 653L1601 796" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M1601 597L1601 551L1619 551L1619 472L3331 472L3331 454" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3414 454L3414 482L4978 482L4978 551L4967 551L4967 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3393 454L3393 492L3940 492L3940 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3373 454L3373 492L2446 492L2446 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3352 454L3352 482L1638 482L1638 597" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
-<circle cx="2495" cy="482" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="2495" y="486" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">4</text>
-<path d="M3435 454L3435 472L4997 472L4997 597" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
-<circle cx="4216" cy="472" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="4216" y="476" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">2</text>
-<path d="M3352 255L3352 273L833 273L833 551L1565 551L1565 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3383 255L3383 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M3413 255L3413 362L5012 362L5012 551L5026 551L5026 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M4987 653L4987 671L4330 671L4330 796" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M5036 653L5036 796" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M818 56L818 352L3347 352L3347 398" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
-<circle cx="2082.5" cy="352" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="2082.5" y="356" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">1</text>
-<path d="M854 56L854 153L4405 153L4405 199" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M4405 255L4405 283L5280 283L5280 352L5156 352L5156 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M4367 255L4367 352L3420 352L3420 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<path d="M4444 255L4444 273L5299 273L5299 551L5056 551L5056 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
-<g opacity="0.2"><rect x="1138" y="717" width="459" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="1143" y="728" font-size="10" fill="#5f6b7a">Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run.</text></g>
-<g opacity="0.2"><rect x="852" y="518" width="763" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="857" y="529" font-size="10" fill="#5f6b7a">Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge.</text></g>
-<g opacity="0.2"><rect x="3955" y="518" width="1019" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="3960" y="529" font-size="10" fill="#5f6b7a">Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue.</text></g>
-<g opacity="0.2"><rect x="2461" y="518" width="1475" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="2466" y="529" font-size="10" fill="#5f6b7a">Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise.</text></g>
-<g opacity="0.2"><rect x="1657" y="518" width="785" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="1662" y="529" font-size="10" fill="#5f6b7a">Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date.</text></g>
-<g opacity="0.2"><rect x="0" y="418.5" width="829" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="5" y="429.5" font-size="10" fill="#5f6b7a">The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf.</text></g>
-<g opacity="0.2"><rect x="2358" y="319" width="1021" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="2363" y="330" font-size="10" fill="#5f6b7a">At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans.</text></g>
-<g opacity="0.2"><rect x="4276" y="418.5" width="732" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="4281" y="429.5" font-size="10" fill="#5f6b7a">At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand.</text></g>
-<g opacity="0.2"><rect x="3656" y="717" width="670" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="3661" y="728" font-size="10" fill="#5f6b7a">Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file.</text></g>
-<g opacity="0.2"><rect x="4345" y="717" width="687" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="4350" y="728" font-size="10" fill="#5f6b7a">The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. [HTTPS]</text></g>
-<g opacity="0.2"><rect x="859" y="120" width="984" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="864" y="131" font-size="10" fill="#5f6b7a">Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in.</text></g>
-<g opacity="0.2"><rect x="4382" y="319" width="894" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="4387" y="330" font-size="10" fill="#5f6b7a">The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. [HTTPS]</text></g>
-<g opacity="0.2"><rect x="3432" y="319" width="931" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="3437" y="330" font-size="10" fill="#5f6b7a">The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out.</text></g>
-<g opacity="0.2"><rect x="5304" y="418.5" width="1037" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="5309" y="429.5" font-size="10" fill="#5f6b7a">The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. [HTTPS]</text></g>
-<text x="6373" y="14" font-size="13" font-weight="bold" fill="#1f2933">Steps</text>
-<circle cx="6383" cy="32" r="9" fill="#d9480f"/><text x="6383" y="36" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">1</text>
-<text x="6401" y="36" font-size="11" fill="#1f2933">Scan the card and the copy at a kiosk or at the desk</text>
-<circle cx="6383" cy="54" r="9" fill="#d9480f"/><text x="6383" y="58" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">2</text>
-<text x="6401" y="58" font-size="11" fill="#1f2933">Ask whether the card may borrow now</text>
-<circle cx="6383" cy="76" r="9" fill="#d9480f"/><text x="6383" y="80" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">4</text>
-<text x="6401" y="80" font-size="11" fill="#1f2933">Record the loan, then have catalogue set the copy on loan through the outbox</text>
+<path d="M863 255L863 293L1214 293L1214 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M899 255L899 283L1996 283L1996 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M3174 255L3174 273L3230 273L3230 352L2069 352L2069 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2015 454L2015 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2088 454L2088 472L3542 472L3542 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2088 398L2088 362L3245 362L3245 255" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2015 398L2015 273L936 273L936 255" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
+<circle cx="1475.5" cy="273" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="1475.5" y="277" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">4</text>
+<path d="M2051 454L2051 472L2044 472L2044 597" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
+<circle cx="2044" cy="534.5" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="2044" y="538.5" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">2</text>
+<path d="M1588 56L1588 153L899 153L899 199" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M1618 56L1618 74L2033 74L2033 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M1557 56L1557 74L736 74L736 551L1985 551L1985 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2005 653L2005 796" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2054 653L2054 750L2256 750L2256 796" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M2052 56L2052 273L2051 273L2051 398" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#arrow-hl)"/>
+<circle cx="2052" cy="164.5" r="10" fill="#d9480f" stroke="#fff" stroke-width="2"/><text x="2052" y="168.5" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">1</text>
+<path d="M2088 56L2088 74L5692 74L5692 199" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M5692 255L5692 283L6567 283L6567 352L6443 352L6443 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M5654 255L5654 372L2106 372L2106 398" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<path d="M5731 255L5731 273L6586 273L6586 551L2074 551L2074 597" fill="none" stroke="#7b8794" stroke-width="1.4" marker-end="url(#arrow)" opacity="0.2"/>
+<g opacity="0.2"><rect x="751" y="319" width="459" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="756" y="330" font-size="10" fill="#5f6b7a">Catalogue imports titles nightly from the regional union catalogue, all-or-nothing per run.</text></g>
+<g opacity="0.2"><rect x="1229" y="319" width="763" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="1234" y="330" font-size="10" fill="#5f6b7a">Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge.</text></g>
+<g opacity="0.2"><rect x="2070" y="319" width="1156" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="2075" y="330" font-size="10" fill="#5f6b7a">The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. [HTTPS]</text></g>
+<g opacity="0.2"><rect x="992" y="518" width="1019" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="997" y="529" font-size="10" fill="#5f6b7a">Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue.</text></g>
+<g opacity="0.2"><rect x="2063" y="518" width="1475" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="2068" y="529" font-size="10" fill="#5f6b7a">Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise.</text></g>
+<g opacity="0.2"><rect x="3250" y="319" width="1455" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="3255" y="330" font-size="10" fill="#5f6b7a">Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed.</text></g>
+<g opacity="0.2"><rect x="755" y="120" width="829" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="760" y="131" font-size="10" fill="#5f6b7a">The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf.</text></g>
+<g opacity="0.2"><rect x="1008" y="219.5" width="1021" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="1013" y="230.5" font-size="10" fill="#5f6b7a">At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans.</text></g>
+<g opacity="0.2"><rect x="0" y="319" width="732" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="5" y="330" font-size="10" fill="#5f6b7a">At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand.</text></g>
+<g opacity="0.2"><rect x="1331" y="717" width="670" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="1336" y="728" font-size="10" fill="#5f6b7a">Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file.</text></g>
+<g opacity="0.2"><rect x="2059" y="717" width="687" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="2064" y="728" font-size="10" fill="#5f6b7a">The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. [HTTPS]</text></g>
+<g opacity="0.2"><rect x="4704" y="120" width="984" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="4709" y="131" font-size="10" fill="#5f6b7a">Patrons, guardians and responsible teachers sign in with their city identity, children with a guardian-linked account, to see and renew loans; anyone may search the catalogue without signing in.</text></g>
+<g opacity="0.2"><rect x="5669" y="319" width="894" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="5674" y="330" font-size="10" fill="#5f6b7a">The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. [HTTPS]</text></g>
+<g opacity="0.2"><rect x="4719" y="319" width="931" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="4724" y="330" font-size="10" fill="#5f6b7a">The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out.</text></g>
+<g opacity="0.2"><rect x="6591" y="418.5" width="1037" height="15" rx="3" fill="#ffffff" opacity="0.92"/><text x="6596" y="429.5" font-size="10" fill="#5f6b7a">The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. [HTTPS]</text></g>
+<text x="7660" y="14" font-size="13" font-weight="bold" fill="#1f2933">Steps</text>
+<circle cx="7670" cy="32" r="9" fill="#d9480f"/><text x="7670" y="36" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">1</text>
+<text x="7688" y="36" font-size="11" fill="#1f2933">Scan the card and the copy at a kiosk or at the desk</text>
+<circle cx="7670" cy="54" r="9" fill="#d9480f"/><text x="7670" y="58" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">2</text>
+<text x="7688" y="58" font-size="11" fill="#1f2933">Ask whether the card may borrow now</text>
+<circle cx="7670" cy="76" r="9" fill="#d9480f"/><text x="7670" y="80" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">4</text>
+<text x="7688" y="80" font-size="11" fill="#1f2933">Record the loan, then have catalogue set the copy on loan through the outbox</text>
 </g>
-<line x1="32" y1="960" x2="6895" y2="960" stroke="#a3acb9" stroke-width="1"/>
+<line x1="32" y1="960" x2="8182" y2="960" stroke="#a3acb9" stroke-width="1"/>
 <rect x="32" y="971" width="22" height="14" rx="3" fill="#fff4e6" stroke="#b35c00"/>
 <text x="62" y="982" font-size="11" fill="#5f6b7a">Person</text>
 <rect x="123.36" y="971" width="22" height="14" rx="3" fill="#f5f5f6" stroke="#9aa5b1" stroke-dasharray="4 3"/>
 <text x="153.36" y="982" font-size="11" fill="#5f6b7a">External system</text>
 <circle cx="277.45" cy="978" r="8" fill="#d9480f"/>
 <text x="296.45" y="982" font-size="11" fill="#5f6b7a">Step of the flow</text>
-<text x="6895" y="982" text-anchor="end" font-size="10" fill="#5f6b7a">Generated from the model · v1.0.18</text>
+<text x="8182" y="982" text-anchor="end" font-size="10" fill="#5f6b7a">Generated from the model · v1.0.19</text>
 </svg>

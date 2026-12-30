@@ -34,6 +34,12 @@ hold.
 | Lending alerting | Alert on over 5% checkout or return errors for 5 minutes, an outbox entry over 15 minutes old, or an overdue run unfinished at 06:00 | Each alert fires in a test of its condition, and no alert text in that test holds a card number, barcode or title |
 | Overdue run | Finishes within 30 minutes and can be re-run safely | A second overdue run on the same night changes nothing |
 | Charge privacy | A charge carries loan id, card number, fee kind, amount and date only | No charge can be traced to a title without access to `lending` |
+| Anonymised loans | An anonymised loan keeps no loan id, returned or lost | A test anonymised loan, returned and lost, holds no loan id |
+| Card-number cap | A returned loan holds no card number beyond 180 days after return | A test returned loan with an unpaid charge holds none one day after its 180th day |
+| Payment privacy | Neither webhook nor reconciliation response carries a card number, and `lending` drops one that arrives | A test webhook carrying a card number leaves no trace of it in logs, metrics or the loan store |
+| Settlement observability | Every webhook and reconciliation result logged without a card number, with metrics and a trace | A settled charge is traced from webhook or reconciliation to the erasure of its card number from logs and metrics alone, within the 30 days logs are kept |
+| Payment alerting | Alert on over 10 failed signatures in 15 minutes, a failed or unfinished reconciliation, or over 5% of settlements found only by reconciliation | Each alert fires in a test of its condition, and no alert or ticket text holds a card number, loan id or title |
+| Webhook and reconciliation capacity | About 250 webhooks a day, peaks of 5 per second at 99.5% availability; up to 5,000 open charges reconciled within 10 minutes | Targets hold in a load test at twice these figures |
 | Loan observability | Every checkout, renewal, return and loan state change logged with loan id, barcode and card number, and no other personal data | Any disputed loan or fee is explained from logs alone, within the 30 days logs are kept |
 | Card-link security | No sixth failed link attempt in 24 hours; a notice for every new link within 5 minutes | A sixth wrong attempt is refused in a test and every new link sends a notice |
 | Guardian view | Open loans and fees of co-signed child cards only | No returned loan and nothing of any adult card is shown |
@@ -138,8 +144,22 @@ morning check unless the desk is open.
 - **Why:** Operations has no night on-call, so the morning check must be able to repeat a run without harm. Paging a
   night on-call was rejected, because a re-run at 07:00 still finishes before the branches open.
 
+#### Payment webhooks or the reconciliation go wrong
+
+- **Scenario:** More than 10 webhooks fail their signature within 15 minutes, the nightly reconciliation fails or has
+  not finished before the erasure run starts, or more than 5% of the settlements of the last 7 days were found only by
+  reconciliation
+- **Response:** An alert reaches Library operations. A failed-signature alert goes to the on-duty phone during staffed
+  hours and otherwise waits for the 07:00 morning check. A failed or unfinished reconciliation waits for the morning
+  check, which re-runs it by hand. Too many settlements found only by reconciliation open an operations ticket with the
+  payment service's support desk. Alert and ticket text carry counts only.
+- **Measure:** Each alert fires in a test of its condition, no alert or ticket text holds a card number, loan id or
+  title, and a test re-run after a failed night finishes and changes nothing already settled
+- **Why:** Operations has no night on-call. A 7-day window keeps one quiet night from raising noise.
+
 An outage of the city identity provider raises its own alert, which turns the portal banner on without anyone turning
-it on by hand; see [Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
+it on by hand; see
+[Patrons learn of a provider outage from the library](#patrons-learn-of-a-provider-outage-from-the-library).
 
 ### Capacity and response time
 
@@ -234,6 +254,39 @@ it on by hand; see [Patrons learn of a provider outage from the library](#patron
 - **Why:** The payment service belongs to the city and must not learn what a resident reads; the desk explains a charge
   through its loan id
 
+### A settled charge frees the card number, and no unpaid one keeps it for ever
+
+- **Scenario:** A patron pays or the city cancels a charge on a returned loan, or the charge stays unpaid
+- **Response:** The webhook, or failing that the nightly reconciliation, tells `lending`, which erases the card number
+  that day. A returned loan is anonymised at the latest 180 days after return whatever its charge, and an anonymised
+  loan, returned or lost, keeps no loan id.
+- **Measure:** A test returned loan with an unpaid charge holds no card number one day after its 180th day, and a test
+  anonymised loan, returned and lost, holds no loan id (ADR-29, points 5 and 6)
+- **Why:** An unpaid fee must not turn into a permanent reading history, and a kept loan id would join the charge back
+  to a copy
+
+### Settlements are visible without loan data
+
+- **Scenario:** Operations wants to know whether payments reach `lending`
+- **Response:** `lending` logs every webhook and reconciliation result with charge id, loan id, state and signature
+  outcome but no card number, emits metrics for webhooks received, rejected and duplicate, reconciliation duration and
+  finish time, settlements found only by reconciliation, open charges on returned loans by age and loans anonymised under
+  the 180-day cap, and traces the webhook path to the loan update. A card number in a payload is dropped before it is
+  logged or stored.
+- **Measure:** A settled charge is traced from webhook or reconciliation to the erasure of its card number from logs and
+  metrics alone, within the 30 days logs are kept, and a test webhook carrying a card number leaves no trace of it
+  (ADR-29, points 8 and 9)
+- **Why:** Operations must see whether settlements arrive without reading loan data
+
+### The webhook and the reconciliation fit their window
+
+- **Scenario:** About 250 webhooks arrive a day, with peaks of 5 per second, and the reconciliation runs between the
+  overdue run and the erasure run
+- **Response:** The endpoint is available 99.5% of opening hours and relies on the payment service's 72-hour retries
+  outside them. The reconciliation checks up to 5,000 open charges within 10 minutes.
+- **Measure:** These hold in a load test at twice these figures (ADR-29, point 11)
+- **Why:** The work must fit between the overdue run and the erasure run
+
 > **Learn more**
 > The `membership` scenarios are requirements 12 to 16 of ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
@@ -244,7 +297,10 @@ it on by hand; see [Patrons learn of a provider outage from the library](#patron
 > The `lending` scenarios are requirements 22 to 25 of ADR-4,
 > [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md),
 > and appear as requirements R-9 to R-15 in the [lending component specification](../specs/components/lending.md) and
-> in the flow specification [borrow-book](../specs/flows/borrow-book.md).
+> in the flow specification [borrow-book](../specs/flows/borrow-book.md). The payment scenarios are requirements R-22
+> to R-27 of the same specification and come from ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md);
+> R-16 and the flow specification [return-book](../specs/flows/return-book.md) hold the card-number cap.
 
 ## Sign-in
 
@@ -415,9 +471,10 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 | return-book/R-2 | A book-drop return is dated to the last day the branch was open before the scan. | a copy due on a Saturday, dropped after closing and scanned when the branch next opens, is dated that Saturday and raises no late fee. |
 | return-book/R-3 | An overdue return raises one late fee of 0.20 per opening day overdue, capped at 6.00 per copy, never on child or institutional cards, as a charge carrying only loan id, card number, fee kind, amount and date. | test returns at 1, 10 and 40 opening days overdue raise 0.20, 2.00 and 6.00 once each; a child card and an institutional card raise none; no charge names a title, author, barcode or branch. |
 | return-book/R-4 | A return publishes the returned event after the loan's earlier events, and `membership` lifts the card's suspension once no loan of the card is more than 14 days overdue and no other cause holds. | a test card suspended by a day-14 event is active again right after its only overdue copy is returned, without a desk visit. |
+| return-book/R-5 | The card number leaves a returned loan on the day its late fee is paid or cancelled, and in any case 180 days after return, whatever the state of the charge; from then on the debt is tracked by `city-payment-service` alone. | a returned loan whose late fee was paid holds no card number the day after the payment, and one with an unpaid fee holds none one day after its 180th day. |
 
 [← Architecture Decisions](09-architecture-decisions.md) · [Contents](../index.md) · [Risks and Technical Debt →](11-risks-and-technical-debt.md)
 
 ---
 
-*Architecture v1.0.18. Generated from the sources; do not edit.*
+*Architecture v1.0.19. Generated from the sources; do not edit.*

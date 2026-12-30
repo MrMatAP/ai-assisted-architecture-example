@@ -61,4 +61,4 @@ Source: [docs/specs/flows/renew-loan.md](../../../specs/flows/renew-loan.md) · 
 
 ---
 
-*Architecture v1.0.18. Generated from the sources; do not edit.*
+*Architecture v1.0.19. Generated from the sources; do not edit.*
