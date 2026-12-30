@@ -20,7 +20,7 @@
       "unique-id": "city-payment-service",
       "node-type": "system",
       "name": "City payment service",
-      "description": "The city's payment platform, outside the library's control. Holds fee balances against card numbers and takes payment; lending raises and cancels charges in it.",
+      "description": "The city's payment platform, outside the library's control. Holds fee balances against card numbers and takes payment; lending raises and cancels charges in it, and it tells lending by signed webhook when a charge is paid or cancelled. After 180 days it alone tracks a debt.",
       "metadata": {
         "external": true
       }
@@ -35,7 +35,7 @@
       "unique-id": "lending",
       "node-type": "system",
       "name": "Lending",
-      "description": "Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service and delivers all of it to the other services through an ordered outbox."
+      "description": "Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service, learns by webhook and a nightly check when they are paid, and delivers all of it to the other services through an ordered outbox."
     },
     {
       "unique-id": "librarian",
@@ -85,7 +85,8 @@
     "docs/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md",
     "docs/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md",
     "docs/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md",
-    "docs/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md"
+    "docs/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md",
+    "docs/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md"
   ],
   "relationships": [
     {
@@ -115,6 +116,21 @@
         }
       },
       "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge."
+    },
+    {
+      "unique-id": "city-payment-service-reports-charge-state-to-lending",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "city-payment-service"
+          },
+          "destination": {
+            "node": "lending"
+          }
+        }
+      },
+      "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan.",
+      "protocol": "HTTPS"
     },
     {
       "unique-id": "lending-publishes-loan-events-to-membership",
@@ -156,7 +172,7 @@
           }
         }
       },
-      "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date."
+      "description": "Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed."
     },
     {
       "unique-id": "lending-uses-catalogue",
@@ -424,6 +440,11 @@
           "description": "Scan a copy in transit back on shelf when it arrives at its home branch",
           "relationship-unique-id": "librarian-interacts-with-catalogue",
           "sequence-number": 5
+        },
+        {
+          "description": "Learn that the late fee was paid or cancelled, so that the card number can be erased from the returned loan",
+          "relationship-unique-id": "city-payment-service-reports-charge-state-to-lending",
+          "sequence-number": 6
         }
       ]
     }

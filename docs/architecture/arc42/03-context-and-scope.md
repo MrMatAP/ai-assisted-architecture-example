@@ -131,8 +131,23 @@ cancels charges in it against a card number.
 | Cancellation | When a lost copy comes back within a year | The cancellation of that loan's replacement charge |
 
 A charge never names the title, author, barcode or branch. The payment service belongs to the city and must not learn
-what a resident reads; when a patron asks about a charge, the desk explains it through its loan id. See
+what a resident reads; while the loan is not anonymised, the desk explains a charge through its loan id in `lending`,
+and afterwards from what the payment service shows. See
 [Crosscutting concepts](08-crosscutting-concepts.md#privacy-of-charges).
+
+`lending` also needs to know when a charge is settled, because a returned loan gives up its card number on the day its
+open charge is paid or cancelled, or 180 days after return at the latest. Two exchanges tell it:
+
+| **Exchange** | **When** | **What `lending` Receives** |
+| --- | --- | --- |
+| Charge-state webhook | When the payment service sees a charge paid or cancelled | Charge id and state, nothing else |
+| Nightly reconciliation | Every night, after the overdue run and before the erasure runs | The state of every open charge on a returned loan, asked for by `lending` |
+
+The webhook is a signed HTTPS call with a JSON body and an HMAC signature made with a shared secret that Library
+operations rotates yearly. It is the payment service's standard integration, already used for parking and waste fees.
+The payment service retries a lost webhook for 72 hours; the reconciliation catches what is still missing after that,
+so that a lost notification cannot keep a card number on a loan. Neither exchange carries a card number. If the payment
+service sends one anyway, `lending` drops it before it is logged or stored. A city write-off arrives as a cancellation.
 
 Unpaid fees do not stop anyone from borrowing, so the payment service is never on the checkout path. While it is down,
 `lending` keeps the charges in its ordered outbox and delivers them once the service answers again; see
@@ -196,8 +211,10 @@ Not yet decided:
 > [The catalogue owns titles, copies and their states](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md),
 > ADR-6,
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
-> and ADR-7,
-> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
+> ADR-7,
+> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
+> and ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
 > The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages
@@ -218,7 +235,8 @@ Not yet decided:
 | Partner | Direction | What | Protocol | Inside |
 |---|---|---|---|---|
 | City identity provider | out | The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. | HTTPS | Patron portal |
-| City payment service | out | Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. |  | Lending |
+| City payment service | in | The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. | HTTPS | Lending |
+| City payment service | out | Lending raises and cancels late, replacement and damage charges against a card number, carrying only loan id, card number, fee kind, amount and date. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. |  | Lending |
 | City resident register | out | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. |  | Membership |
 | Librarian | in | The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf. |  | Catalogue |
 | Librarian | in | At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans. |  | Lending |
@@ -232,4 +250,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.0.18. Generated from the sources; do not edit.*
+*Architecture v1.0.19. Generated from the sources; do not edit.*

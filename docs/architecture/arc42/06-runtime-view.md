@@ -7,7 +7,8 @@
 This page is for library staff, engineers and the city's privacy and operations people, and Library operations in
 particular. After reading it, you know what happens, step by step, when a patron borrows and returns a copy and renews
 a loan, what changes when a building block is down, and what the nightly overdue run does while the branches are
-closed. You also know how a patron signs in to `patron-portal`, how a card is linked to a city identity, how a child
+closed. You also know how the nightly reconciliation and the payment service's webhook tell `lending` that a charge is
+settled, how a patron signs in to `patron-portal`, how a card is linked to a city identity, how a child
 signs in with a guardian-linked account, what still works while the city identity provider is down and how a librarian
 signs in to the desk tooling.
 
@@ -65,11 +66,30 @@ next opens.
 4. If the loan was overdue, `lending` raises the late fee once in the city payment service: 0.20 per opening day
    overdue, capped at 6.00, and never on a child or institutional card.
 5. A copy in transit travels to its home branch, where a librarian's arrival scan in `catalogue` puts it back on shelf.
+6. If a late fee was raised, the patron may later pay it, or the city cancels or writes it off. The city payment
+   service then sends `lending` a signed webhook with the charge id and its new state, and `lending` erases the card
+   number from the returned loan that day. If the webhook is lost, the nightly reconciliation finds the settlement;
+   see [Settling a late fee](#settling-a-late-fee).
 
 Steps 2 to 4 go through the ordered outbox, so the returned event never reaches `membership` before the day-14 event
 of the same loan, and an outage of `catalogue`, `membership`, `notifier` or the city payment service never stops a
 return. A second scan of the same copy, or a scan of a copy with no open loan, changes nothing and shows the librarian
 the copy's current state.
+
+### Settling a late fee
+
+A returned loan keeps its card number while a charge on it is open, so `lending` must learn when the charge is settled:
+
+1. The patron pays in the city payment service, or the city cancels or writes off the charge.
+2. The payment service calls the webhook of `lending` with the charge id and the state, signed with the shared secret.
+3. `lending` checks the signature and then updates the loan. A badly signed webhook is refused with 401 and counted. One
+   for an unknown or anonymised loan is acknowledged and ignored. A duplicate or retry changes nothing.
+4. The card number is erased from the returned loan on that day, which leaves an anonymised loan with no loan id.
+
+The payment service retries a webhook for 72 hours. What is still missing then is found by the nightly reconciliation,
+which asks for the state of every open charge on a returned loan; see
+[The nightly overdue run](#the-nightly-overdue-run). If a charge is still open 180 days after the return, the card
+number is erased anyway and the debt is tracked by the payment service alone.
 
 ### Damage
 
@@ -113,7 +133,7 @@ Two points are still open:
 ## The nightly overdue run
 
 Every night, while the branches are closed, `lending` runs the overdue run. It is the first job of the night: the
-erasure runs and the nightly backup follow it (see
+reconciliation of open charges, the erasure runs and the nightly backup follow it (see
 [Crosscutting concepts](08-crosscutting-concepts.md#nightly-erasure-runs)), so it must finish within 30 minutes.
 
 1. For each open loan that has reached a reminder date, `lending` publishes the due-in-3-days event, or the overdue
@@ -132,6 +152,12 @@ worklist a second time.
 If the run has not finished by 06:00, an alert reaches Library operations. Operations has no night on-call, so the
 alert is picked up at the 07:00 morning check, which re-runs a failed run before the branches open. See
 [Crosscutting concepts](08-crosscutting-concepts.md#a-re-runnable-overdue-run).
+
+Straight after the overdue run, `lending` runs the reconciliation: it asks the city payment service for the state of
+every open charge on a returned loan and settles those whose webhook never arrived. It must finish within 10 minutes for
+up to 5,000 open charges. The erasure runs do not wait for it: if it has failed or is not finished when they start, an
+alert is raised and they go on. At the morning check, operations sees whether it finished and re-runs it by hand; a
+re-run changes nothing already settled.
 
 ## Patron sign-in
 
@@ -207,8 +233,10 @@ leavers process removes them.
 > [Lending owns loans, lent for 21 days and returned at any branch](../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md);
 > the place of the overdue run in the nightly order comes from ADR-6,
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md);
-> and the sign-in scenarios come from ADR-7,
-> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md).
+> the sign-in scenarios come from ADR-7,
+> [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md);
+> and the settlement of a charge and the reconciliation come from ADR-29,
+> [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md).
 > Their requirements are in the flow specifications [Borrow book](../specs/flows/borrow-book.md),
 > [Return book](../specs/flows/return-book.md), [Renew loan](../specs/flows/renew-loan.md) and
 > [patron sign-in](../specs/flows/patron-sign-in.md), and in the
@@ -281,6 +309,7 @@ A copy is returned at any branch, at the desk, at a kiosk or in a book drop; len
 | 3 | Publish the returned event so that membership can lift a suspension | Lending | Membership |
 | 4 | Raise the late fee once, if the loan was overdue | Lending | City payment service |
 | 5 | Scan a copy in transit back on shelf when it arrives at its home branch | Librarian | Catalogue |
+| 6 | Learn that the late fee was paid or cancelled, so that the card number can be erased from the returned loan | City payment service | Lending |
 
 Spec: [return-book](../specs/flows/return-book.md)
 
@@ -288,4 +317,4 @@ Spec: [return-book](../specs/flows/return-book.md)
 
 ---
 
-*Architecture v1.0.18. Generated from the sources; do not edit.*
+*Architecture v1.0.19. Generated from the sources; do not edit.*
