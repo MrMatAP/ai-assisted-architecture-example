@@ -10,7 +10,7 @@
       }
     }
   },
-  "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise.",
+  "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number, barcode or title.",
   "protocol": "AMQP",
   "metadata": {
     "specification": "docs/interfaces/loan-events.asyncapi.yaml"

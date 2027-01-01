@@ -440,7 +440,9 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 ### Restores never bring erased data back
 
 - **Scenario:** A backup is restored
-- **Response:** The erasure journal is replayed, then both erasure runs follow at once
+- **Response:** The erasure journal is replayed, then the erasure runs of `lending` and `membership` follow at once.
+  `notifier` also replays its delivery record; ADR-9 does not place its erasure run in this order, so that is not
+  decided.
 - **Measure:** A quarterly restore test runs this whole procedure, and each test ends with the journal replayed, both
   runs finished and no erased record back in the restored copy (ADR-6, point 22)
 - **Why:** A backup never restored is a hope, not a backup

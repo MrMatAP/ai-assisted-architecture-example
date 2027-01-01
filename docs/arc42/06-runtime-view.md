@@ -138,7 +138,8 @@ reconciliation of open charges, the erasure runs and the nightly backup follow i
 [Crosscutting concepts](08-crosscutting-concepts.md#nightly-erasure-runs)), so it must finish within 30 minutes.
 
 1. For each open loan that has reached a reminder date, `lending` publishes the due-in-3-days event, or the overdue
-   event of day 1, 7 or 14. `notifier` delivers the reminders, and `membership` suspends the card on the day-14 event.
+   event of day 1, 7 or 14. `notifier` delivers the reminders (see [A reminder reaches the patron](#a-reminder-reaches-the-patron)),
+   and `membership` suspends the card on the day-14 event.
 2. Each loan 42 days overdue becomes *presumed lost* and goes on the desk worklist of the copy's home branch. A
    presumed-lost loan still counts as overdue and keeps the suspension.
 
@@ -170,8 +171,8 @@ Take a loan whose due date passed 14 days ago. The overdue run of `lending` publ
 2. The broker puts a copy into the durable queue of each consumer bound to that event kind. `membership` takes the
    day-14, returned and lost events, and `notifier` takes the reminders.
 3. Events of one loan are routed by loan id to a single active consumer, so they are handled in order.
-4. The consumer handles the event. `membership` suspends the card. `notifier` looks up the contact through
-   `membership` at the moment it sends, because the event holds no name or contact details.
+4. The consumer handles the event. `membership` suspends the card. `notifier` asks `membership` for the
+   recipient and the address at the moment it sends, because the event holds no name or contact details.
 5. If handling fails, the broker delivers it again. After 5 failed attempts it moves the message to the dead-letter
    queue of that queue.
 
@@ -188,6 +189,35 @@ entry for replaying the dead-letter queue of its queue (ADR-32, point 21).
 
 A lost copy comes the other way. When a librarian marks a copy lost, `catalogue` publishes an event, carrying the copy
 and no patron data, to the exchange `copy-events`, and `lending` consumes it and turns the loan lost.
+
+## A reminder reaches the patron
+
+Take the guardian of a child card with a loan whose day-7 overdue event `notifier` has just taken from its queue:
+
+1. `notifier` checks its delivery record for the event key (loan id, event kind, due date). If the key is already
+   there, it stops: a repeat of any event key is refused, also after a restore.
+2. `notifier` asks `membership`, over HTTPS, for the recipient of the card's reminders, the channel, the address or
+   postal address and the opt-out flag. For a child card `membership` answers with the guardian's data, never a
+   child's. For an institutional card it answers with the responsible teacher at the school's address.
+3. If the event is a "due in 3 days" reminder and the card has opted out, `notifier` sends nothing. Every overdue
+   reminder is sent whatever the flag says.
+4. `notifier` builds the message: the due date, the number of items and a pointer to `patron-portal`, and no title or
+   author, not in the subject line and not on the envelope.
+5. `notifier` hands an e-mail to the city mail relay when it falls due, or a letter to the next daily batch, whose
+   cut-off is 06:00. It holds the address only in the outbound message until the relay accepts it.
+6. `notifier` writes the delivery record once the outcome is known: event key, channel, time and outcome, and no
+   address or name. For an e-mail that is when the relay answers; for a letter it is only after the next daily batch.
+   It logs one line with the event key, channel and outcome.
+
+If the relay reports a bounce or a rejection, or gives no accepted answer within 24 hours, the delivery failed.
+`notifier` retries for 24 hours and then puts the card on the desk worklist with the outcome "address bounced" and no
+address in the entry. The desk asks for a new address or switches the patron to letter. The entry is a reason to act
+before the delivery record is erased; see
+[Reminders that reveal no reading history](08-crosscutting-concepts.md#reminders-that-reveal-no-reading-history).
+
+If `notifier` is down, the event waits in `lending`'s ordered outbox and the reminder goes late, not never. A
+"due in 3 days" reminder is sent only up to its due date. After a missed night `notifier` catches up at the next run,
+rate-limited so that it does not swamp the relay.
 
 ## Patron sign-in
 

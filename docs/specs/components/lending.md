@@ -150,7 +150,7 @@ handed_off: 2026-12-30
   - *From:* ADR-32
 
 ## Notes
-- The open-reservation check of R-3 depends on the decision on #8; the channels and recipients of reminders on #9.
+- The open-reservation check of R-3 depends on the decision on #8. The channels and recipients of reminders are decided in ADR-9.
 - What a renewal does while `membership` is unreachable is not decided by ADR-4 (see renew-loan).
 - Rotating the webhook's shared secret yearly is a runbook item for operations; R-31 (ADR-32) requires that it loses no webhook, with the old and the new secret both accepted during an overlap.
 - `lending` reads a copy's replacement price from `catalogue` (catalogue R-8) when it raises a replacement or damage charge.

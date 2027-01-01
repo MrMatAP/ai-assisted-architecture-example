@@ -194,12 +194,24 @@ reconciliation, `lending`:
 A settled charge can therefore be followed from its webhook or reconciliation to the erasure of its card number from
 logs and metrics alone, within the 30 days logs are kept.
 
+Operations must also see whether last night's reminders went out, without searching through patron data. `notifier`:
+
+- Logs one line per reminder with the event key, channel and outcome, and never an address, a name or a message body.
+  Bounce details from a provider that contain an address are dropped before they are logged.
+- Emits metrics for reminders sent, bounced and failed by channel, the age of the oldest undelivered message and the
+  time of the last successful run
+- Traces each reminder from `lending` to the provider
+
+An alert reaches Library operations when messages are older than 6 hours undelivered or bounces exceed 5% of a night. It
+waits for the 07:00 morning check, as there is no night on-call, and the Head of library operations hears of an outage
+longer than a day.
+
 The trace passes through `catalogue`, but the card number does not: `catalogue`'s own rules keep every patron key out
 of its logs, traces and metrics (see [Copy state history without patron data](#copy-state-history-without-patron-data)).
 The alerts of `lending`, its erasure-run and payment alerts included, carry aggregates only, never a card number,
 barcode, title, loan id or the id of an erased record. A loan event to `notifier` carries only the loan id, event kind,
-due date and card number, and a reminder names no card number or barcode, and no title until issue #9 decides otherwise
-(see [Notifier](05-building-block-view.md#notifier)).
+due date and card number, and a reminder names no card number, barcode, title or author (see
+[Reminders that reveal no reading history](#reminders-that-reveal-no-reading-history)).
 
 Application logs are kept 30 days, so a block, a sign-in, a card link, a loan or a fee is explained from logs alone
 within that time; older disputes are explained from the retained records (see [Retention periods](#retention-periods)).
@@ -379,8 +391,8 @@ and what the library erased from `lending` would live on elsewhere. ADR-32 close
 relationship it covers:
 
 - **Events carry four fields.** A loan event holds the card number, loan id, event kind and due date, and never the
-  patron's name or contact details, nor the title. `notifier` looks up the contact through `membership` at the moment
-  it sends. The contract test of each provider fails any example message or schema with a field outside the four.
+  patron's name or contact details, nor the title. `notifier` asks `membership` for the contact at the moment it
+  sends and holds it only until the message is accepted. The contract test of each provider fails any example message or schema with a field outside the four.
 - **Payments carry no card number.** A charge holds the charge id and the amount, and the webhook payload holds a
   charge id, a state and a timestamp.
 - **The broker forgets after 7 days.** A message that nobody has consumed or replayed is deleted after 7 days, and the
@@ -421,6 +433,80 @@ A message that waits longer than 7 days, for example over a long holiday closure
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md).
 > The exact terms are in the [glossary](../../GLOSSARY.md).
 
+## Reminders that reveal no reading history
+
+A reminder is mail about a loan, and mail is read by more people than the patron. E-mail travels in clear text and
+letters are opened at home by others. Take a patron with three loans due on 12 March. A reminder that named the titles
+would tell every reader of the mailbox what the patron reads, and a store of such reminders at the library would be a
+second reading history. ADR-9 therefore sets what a message may say and what `notifier` may keep.
+
+### What a message may reveal
+
+A message names the due date and the number of items, never a title or author, and points to `patron-portal` for the
+list: "3 items are due on 12 March, see the portal". The rule covers the body, the subject line of an e-mail and the
+outside of a letter's envelope. A loan event reaches `notifier` with a card number, and `notifier` uses it only to find
+the recipient; no message carries it, nor a barcode.
+
+The contact data follows the same care. `notifier` keeps no copy of it: it asks `membership` at send time and holds it
+only in the outbound message until it is accepted. A child's own contact data is never given to `notifier`, as the
+guardian receives every reminder for a child card. The contact data is never used for marketing or newsletters.
+
+### Delivery records
+
+A *delivery record* holds the event key (loan id, event kind and due date), the channel, the time and the outcome, and
+never an address, a name, a title, a barcode or a loan's copy. It is kept for one purpose, investigating a reported
+failure, and only Library operations can read it. It also guards against duplicates: `notifier` refuses a second
+message for the same event key, also after a restore.
+
+Each record is erased on a fixed period:
+
+| **Record** | **Erased** |
+| --- | --- |
+| Accepted | 30 days after the outcome |
+| Bounced or failed, desk worklist entry closed | 7 days after the entry is closed |
+| Bounced or failed, entry still open | 60 days after the outcome |
+| Bounced or failed, entry still open, institutional card | 90 days after the outcome |
+| Pending message of a card that closes | With the card, within 30 days |
+| Anonymous counts (sent, bounced, failed per channel and night; no event key and no card) | 13 months |
+| The relay's own delivery logs | At most 30 days |
+| `notifier` application logs | 30 days (see [Retention periods](#retention-periods)) |
+
+The periods rest on evidence and on a disagreement. 30 days answers the disputes raised against the relay's own 30-day
+logs, and a handled case needs no evidence. A flat 30 days for every record was rejected, because a failed reminder is
+often reported after the relay's logs are gone. Of about 40 disputes last year, 5 came between 46 and 90 days, so the
+longer period goes where the delay is built in, such as schools after holidays, and not to every card. A cap of 45 days
+was rejected because 5 of the 40 disputes came later. Olu, for operations, wanted 90 days for every bounced or failed
+record with an open entry, because a shorter cap ends such cases in "we cannot tell". The lead architect settled on 60
+days, and 90 for institutional cards only, because a long default for every card keeps a quarter of a year of patron
+data for about one case in eight. The decision is reopened if the desk shows closure-related disputes regularly
+arriving after day 60; see [Risks and technical debt](11-risks-and-technical-debt.md#a-delivery-record-may-be-erased-before-a-late-dispute).
+
+In week 6 the desk worklist reminds the desk of every open "address bounced" entry, so that a case is handled, or
+consciously left open, before the cap, and not left to expire unnoticed.
+
+The anonymous counts answer "did the night run", where the delivery record answers one patron's case.
+
+### Erasing and restoring delivery records
+
+`notifier` runs a nightly erasure run of its own, a third run beside those of `lending` and `membership`. ADR-9 does
+not place it in the night's order, so whether the nightly backup waits for it is not decided. It erases what fell due, writes each erasure to an erasure journal like those of
+`lending` and `membership`, holding no values, and catches a missed night up. A late erasure here is a breach like any
+other (see [A late erasure may be a privacy breach](11-risks-and-technical-debt.md#a-late-erasure-may-be-a-privacy-breach)).
+After a restore the delivery record is replayed like the erasure journal, and the replay is a step of the restore
+runbook, so that the guard against duplicates survives the restore.
+
+### Processors
+
+If a provider sends mail or print on the library's behalf, it is a processor that sees addresses and names. It needs a
+processing agreement before hand-off and keeps nothing beyond its own delivery logs, for at most 30 days. The provider
+is the city mail relay, so the city is the processor and the agreement is with the city; see
+[City mail relay](03-context-and-scope.md#city-mail-relay). The one e-mail or letter of the move-out notice goes
+through `notifier` under the same rules, so that no second path for contact data exists.
+
+> **Learn more**
+> [ADR-9: Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md)
+> gives each rule with its reason, the rejected options and the dissent.
+
 ## Privacy and data retention
 
 `membership`, `lending`, `patron-portal` and their logs hold who our patrons are and what they read. The library keeps
@@ -454,6 +540,10 @@ The same idea, a fixed period tied to a purpose, applies to all patron data:
 | *Unchecked* marker and re-check result | 30 days after the re-check | 9 |
 | Note on a manual suspension | Until the suspension is lifted | 10 |
 | Messages in the broker, not consumed or replayed | 7 days; not backed up | ADR-32 point 15 |
+| Accepted delivery record of `notifier` | 30 days after the outcome | ADR-9 point 8 |
+| Bounced or failed delivery record | 7 days after its worklist entry closes; while the entry is open, 60 days after the outcome (90 days for an institutional card) | ADR-9 point 8 |
+| Anonymous counts of `notifier` | 13 months | ADR-9 point 13 |
+| Opt-out flag for the "due in 3 days" reminder | With the card, as its other data | ADR-9 point 6, ADR-6 point 4 |
 | Application logs | 30 days | 12 |
 | Audit log of reading-history look-ups | 1 year | 12 |
 | Erasure journal entries | 35 days | 18 |
@@ -483,7 +573,8 @@ days.
 `lending` and `membership` each run one erasure run a night. The run erases and anonymises the records that have reached
 their date under ADR-6 points 1 to 10, as amended by ADR-29 for returned and lost loans, writes each erasure to the
 erasure journal, and removes journal entries older than 35 days. The erasure journal holds only record id, rule and
-date erased, never the erased values.
+date erased, never the erased values. `notifier` runs a nightly erasure run of its own for its delivery records; see
+[Erasing and restoring delivery records](#erasing-and-restoring-delivery-records).
 
 Logs and backups fall outside the erasure runs. Application logs and the audit log are deleted from every log store and
 its copies when their own period ends (point 12), and backups expire after 35 days (point 20).
@@ -512,7 +603,9 @@ After every restore, the erasure journal is replayed and both erasure runs follo
 reopens. Because the runs erase again whatever is past its date, no restore brings an erased record back, not even
 from a backup forced at 05:00 whose journal lacks that night's last erasures. A record leaves the live stores on its
 due date and the backups at most 35 days later, when the last backup holding it expires. The journal replay and the
-runs make a restore take up to 15 minutes longer.
+runs make a restore take up to 15 minutes longer. These statements cover the runs of `lending` and `membership`. `notifier` also
+replays its delivery record after a restore, as a step of the restore runbook, and its place in the backup ordering is
+not decided.
 
 The [move-out file](#the-move-out-file) is kept out of backups so that its 7-day deletion holds in backups too: no
 backup ever holds a non-patron from it. It lands in a staging area excluded from the backup, and only the result of the
@@ -554,7 +647,8 @@ audited.
 ## Related pages
 
 - See [Context and scope](03-context-and-scope.md) for the city resident register and its move-out file, the city
-  identity provider, the library staff directory, the regional union catalogue and the city payment service
+  identity provider, the library staff directory, the regional union catalogue, the city payment service and the city
+  mail relay
 - See [Building block view](05-building-block-view.md) for card kinds and states, what `patron-portal` shows, the
   `catalogue` component that applies the rules on titles and copies, and the loan rules of `lending`
 - See [Runtime view](06-runtime-view.md) for sign-in, card linking and a provider outage step by step, and for the

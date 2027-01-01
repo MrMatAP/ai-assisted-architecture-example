@@ -1,0 +1,9 @@
+{
+  "unique-id": "city-mail-relay",
+  "node-type": "system",
+  "name": "City mail relay",
+  "description": "The city's existing mail relay, outside the library's control. Sends the library's e-mail and takes one daily letter batch with a cut-off at 06:00; it sees addresses and names, so the city is the processor and the agreement is with the city. The library runs no mail servers.",
+  "metadata": {
+    "external": true
+  }
+}

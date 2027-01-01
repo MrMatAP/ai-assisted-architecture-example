@@ -5,7 +5,8 @@
 This section is for architects, Library operations and the privacy expert. It names the known risks, what keeps each in
 check, who acts when it happens, and what is still open. Open deferrals, when there are any, are generated from
 `docs/deferrals.yml`. The risks since ADR-32 are the city's message broker, the interface documents not yet written and
-how a charge is explained and billed.
+how a charge is explained and billed. ADR-9 adds the erasure of delivery records before a late dispute and the city
+mail relay.
 
 ## Risks
 
@@ -26,13 +27,13 @@ A late erasure counts as a possible breach, but one night late is not an emergen
 
 ### A backup forced at 05:00 lacks that night's journal entries
 
-The nightly backup waits for both erasure runs, but starts at 05:00 at the latest so that a backup exists before the
+The nightly backup waits for the erasure runs of `lending` and `membership`, but starts at 05:00 at the latest so that a backup exists before the
 branches open. If a run is still going at 05:00, the backup holds records whose erasure journal entries only the next
 night's backup carries.
 
 What keeps it in check (ADR-6, points 20, 24 and 25):
 
-- A restore is always followed at once by both erasure runs, which erase again whatever is past its date, so a restore
+- A restore is always followed at once by the erasure runs of `lending` and `membership`, which erase again whatever is past its date, so a restore
   from such a backup still does not bring erased records back
 - An alert reaches Library operations when the backup starts at 05:00 while an erasure run is still going
 - Erasure runs are load-tested to finish a three-night backlog within 15 minutes, and the morning check is warned when a
@@ -215,15 +216,52 @@ home branch. If that scan is missed, the copy stays in transit.
 What keeps it in check: `lending` reports copies in transit for more than 7 days in its metrics (ADR-4, point 23).
 No alert and no owner for that number has been decided.
 
+### A delivery record may be erased before a late dispute
+
+A patron may say "you never told me" after the delivery record of the reminder is gone. Without the record the desk
+cannot tell whether the reminder went out. ADR-9 accepts that a case reported after the cap (day 60, or day 90 for an
+institutional card) ends in "we cannot tell", and reopens the decision if the desk shows closure-related disputes
+regularly arriving after day 60. The periods of the delivery records are: 30 days for an accepted record, and for a bounced or
+failed record 7 days after its desk worklist entry is closed, or 60 days after the outcome while the entry is open (90
+days for an institutional card). Olu, for operations, asked for 90 days for every such record, because 5 of about 40
+disputes last year came between 46 and 90 days. The lead architect kept 60 days because a long default for every card
+keeps a quarter of a year of patron data for about one case in eight, and gave institutional cards 90 days because
+their late cases, after school holidays, are foreseeable.
+
+What keeps it in check (ADR-9, points 8 and 9):
+
+- The desk worklist reminds the desk in week 6 of every open "address bounced" entry, so that a case is handled or
+  consciously left open before the cap
+- A handled case needs no evidence, so the record is erased 7 days after its entry is closed
+- The decision is reopened if the desk shows closure-related disputes regularly arriving after day 60
+
+**Open:** ADR-9 names no owner for watching the desk's disputes and no number for "regularly".
+
+### The city mail relay is outside our control
+
+`notifier` sends every e-mail and letter through the city's mail relay, which the library does not run. A
+relay outage makes reminders late, not never (ADR-9, point 19).
+
+What keeps it in check (ADR-9, points 17 to 19 and 26):
+
+- `lending` keeps its ordered outbox while `notifier` is down, so reminders go late, not never, and a missed night is
+  caught up without a manual step, rate-limited so that it does not swamp the relay
+- `notifier` retries a failed delivery for 24 hours and then puts the card on the desk worklist with no address in the
+  entry
+- An alert reaches Library operations when messages are older than 6 hours undelivered or bounces exceed 5% of a night,
+  and the Head of library operations hears of an outage longer than a day
+- The processing agreement with the city is required before hand-off, and the relay keeps nothing beyond its own
+  delivery logs, for at most 30 days
+
+**Open:** the source states no city contact for a relay outage, and the specification of the exchange,
+`docs/interfaces/city-mail-relay.md`, is not written yet.
+
 ### What is still open about loans
 
 ADR-4 leaves these to later decisions:
 
 - **Reservations.** A renewal is refused while the title has an open reservation, but how reservations are placed and
   served is decided in [issue #8](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/8).
-- **Reminders.** `lending` only publishes the loan events. Which channels `notifier` uses, how patrons opt out and who
-  receives a child's reminders are decided in
-  [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9).
 - **A lost copy that comes back.** Its loan becomes returned, but only a librarian moves a copy from *lost* back to
   *on shelf*, and ADR-4 does not say how the copy's state follows the return.
 
@@ -236,6 +274,8 @@ None recorded.
 > explains why the backup does not wait for the erasure runs however late they are.
 > [ADR-7: Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md)
 > explains why sign-in relies on the city identity provider and how card linking is guarded.
+> [ADR-9: Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md)
+> explains the periods of the delivery records, the dissent behind them and the city mail relay.
 > [ADR-29: Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md)
 > explains how `lending` learns of payments and why charges on anonymised loans cannot be explained by the library.
 > [ADR-32: Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md)
