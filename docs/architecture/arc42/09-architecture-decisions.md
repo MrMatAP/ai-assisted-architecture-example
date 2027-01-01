@@ -9,6 +9,7 @@
 | [ADR-5](../../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) | The catalogue owns titles, copies and their states | 2026-12-28 | Accepted |
 | [ADR-6](../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md) | Patron data is kept for fixed periods and erased nightly | 2026-12-28 | Accepted |
 | [ADR-7](../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md) | Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory | 2026-12-28 | Accepted |
+| [ADR-9](../../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md) | Reminders reveal no reading history and their delivery records are erased on fixed periods | 2027-01-01 | Accepted |
 | [ADR-29](../../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md) | Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days | 2026-12-30 | Accepted |
 | [ADR-32](../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md) | Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker | 2026-12-30 | Accepted |
 
@@ -16,4 +17,4 @@
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*

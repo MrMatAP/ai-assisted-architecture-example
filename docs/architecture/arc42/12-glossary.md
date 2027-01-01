@@ -24,6 +24,10 @@ account, so no adult needs a local account.
 **Copy**: one physical item of a title, identified by a unique barcode and belonging to one home branch. Every loan
 refers to a copy, never to a title. The desk scanner reads barcodes, so every loan needs one unambiguous item.
 
+**Delivery record**: the record `notifier` keeps per reminder, holding the event key (loan id, event kind, due date),
+channel, time and outcome (accepted, bounced, failed), and never an address, a name, a title, a barcode or a loan's
+copy. It answers "you never told me" disputes without becoming a second reading history.
+
 **Erasure journal**: the list of records erased by the nightly erasure runs, holding only record id, rule and date
 erased, never the erased values. It lets a restore re-apply erasures without becoming a copy of the erased data.
 
@@ -55,6 +59,10 @@ covers people and schools alike.
 **Reading history**: the returned loans that still carry a card number. The term names what the retention rules of
 ADR-6 protect, as distinct from loan statistics.
 
+**Service message**: a message a patron cannot opt out of, namely the overdue reminders (day 1, 7 and 14) and the
+closing notice of the move-out grace period. The day-14 one announces a suspension, and a patron must be told before
+being blocked.
+
 **Title**: a bibliographic work in one edition, identified by its regional union catalogue record id (or ISBN for a
 local title), with author, title, edition and subjects. Patrons look for titles, so search and display work on titles.
 
@@ -62,4 +70,4 @@ local title), with author, title, edition and subjects. Patrons look for titles,
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*
