@@ -39,6 +39,10 @@ What keeps it in check (ADR-6, points 20, 24 and 25):
 - Erasure runs are load-tested to finish a three-night backlog within 15 minutes, and the morning check is warned when a
   run takes more than 10 minutes
 
+**Open:** the nightly erasure run of `notifier` (ADR-9, point 10) is not part of the backup ordering above. Whether the
+backup waits for it, and what a restore does for it, is not decided; the replay of its delivery record is a restore
+runbook step (ADR-9, point 11).
+
 ### Patron sign-in depends on the city identity provider
 
 Adult patrons, guardians and responsible teachers can sign in to `patron-portal` only through the city identity

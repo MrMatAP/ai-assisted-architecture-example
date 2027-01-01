@@ -7,9 +7,9 @@ claimed_by: MrMatAP
 contributors: [imfeldma-machine, { name: Olu, via: imfeldma-machine }]
 dissent: [Olu]
 introduces: [city-mail-relay, notifier-uses-membership, notifier-sends-messages-through-city-mail-relay]
-changes: [notifier, lending-publishes-loan-events-to-notifier]
+changes: [notifier, membership, lending, lending-publishes-loan-events-to-notifier]
 removes: []
-concerns: [membership, lending, patron-portal, patron]
+concerns: [patron-portal, patron]
 ---
 
 # Reminders reveal no reading history and their delivery records are erased on fixed periods
