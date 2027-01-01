@@ -380,4 +380,4 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 
 ---
 
-*Architecture v1.1.36. Generated from the sources; do not edit.*
+*Architecture v1.1.37. Generated from the sources; do not edit.*

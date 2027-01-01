@@ -84,4 +84,4 @@ Source: [docs/specs/components/patron-portal.md](../../../specs/components/patro
 
 ---
 
-*Architecture v1.1.36. Generated from the sources; do not edit.*
+*Architecture v1.1.37. Generated from the sources; do not edit.*
