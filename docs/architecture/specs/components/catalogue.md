@@ -93,4 +93,4 @@ Source: [docs/specs/components/catalogue.md](../../../specs/components/catalogue
 
 ---
 
-*Architecture v1.1.34. Generated from the sources; do not edit.*
+*Architecture v1.1.36. Generated from the sources; do not edit.*

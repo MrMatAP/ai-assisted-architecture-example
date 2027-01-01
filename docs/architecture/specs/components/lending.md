@@ -202,4 +202,4 @@ Source: [docs/specs/components/lending.md](../../../specs/components/lending.md)
 
 ---
 
-*Architecture v1.1.34. Generated from the sources; do not edit.*
+*Architecture v1.1.36. Generated from the sources; do not edit.*
