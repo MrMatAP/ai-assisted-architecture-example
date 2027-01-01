@@ -2,5 +2,5 @@
   "unique-id": "notifier",
   "node-type": "system",
   "name": "Notifier",
-  "description": "Delivers reminders to patrons from the loan events lending publishes; decides how a patron is reminded, while lending decides when."
+  "description": "Delivers reminders to patrons from the loan events lending publishes, by e-mail or letter only; decides how a patron is reminded, while lending decides when. A message names a due date and a number of items, never a title. It keeps no contact data, asking membership for the address at send time, and holds only delivery records, erased on fixed periods."
 }

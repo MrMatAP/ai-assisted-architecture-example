@@ -86,3 +86,8 @@ link.
     a presumed-lost loan still counts as overdue. `membership` alone decides the card state. Success when a test card
     suspended by a day-14 event is active again right after its only overdue copy is returned or marked lost, without a
     desk visit. *From:* ADR-4
+15. `membership` owns the flag that opts a card out of the "due in 3 days" reminder only, and the recipient, channel
+    and address or postal address of each card's reminders; it gives them to `notifier` at send time and erases the
+    flag with the card. Success when a test card that opted out has its flag gone with the card within the erasure
+    run of ADR-6 and a test request from `notifier` for a child card answers with the guardian's address, never a
+    child's. *From:* ADR-9

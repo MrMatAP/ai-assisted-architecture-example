@@ -1,0 +1,18 @@
+{
+  "unique-id": "notifier-sends-messages-through-city-mail-relay",
+  "relationship-type": {
+    "connects": {
+      "source": {
+        "node": "notifier"
+      },
+      "destination": {
+        "node": "city-mail-relay"
+      }
+    }
+  },
+  "description": "Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days.",
+  "protocol": "SMTP",
+  "metadata": {
+    "specification": "docs/interfaces/city-mail-relay.md"
+  }
+}
