@@ -4,10 +4,11 @@ name: aia-pr
 on:
   pull_request:
     types: [ opened, synchronize, reopened, ready_for_review ]
-
-concurrency:
-  group: aia-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # An approval or a withdrawal re-runs the check (ADR-93).
+  pull_request_review:
+    types: [ submitted, edited, dismissed ]
+  issue_comment:
+    types: [ created, edited, deleted ]
 
 permissions:
   contents: read
@@ -17,6 +18,19 @@ permissions:
 
 jobs:
   aia:
-    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-pr.yml@cfe08826ca22ecec160279d8c7eb31a2506f95e2 # v0.1.44
+    # A comment starts a run only on a pull request, and only with ADR-74's phrases on its first line. The build's own
+    # pull requests (integration/*) are skipped: aia-main reports their aia-verify status itself (#101).
+    if: >-
+      !startsWith(github.event.pull_request.head.ref, 'integration/') &&
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.pull_request &&
+        (startsWith(github.event.comment.body, '**Approved**') || startsWith(github.event.comment.body, '**Withdrawn**'))))
+    # At job level, so a comment the filter skips joins no group and cancels nothing. Approval runs cancel only earlier
+    # approval runs, never a run started by a change (ADR-93).
+    concurrency:
+      group: aia-pr-${{ github.event.pull_request.number || github.event.issue.number }}-${{ github.event_name == 'pull_request' && 'change' || 'approval' }}
+      cancel-in-progress: true
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-pr.yml@f8fe4569c11d76f298f33a6babc46d31d4f356bc # v0.1.79
     secrets:
-      anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Approval runs never run AI advice, so they get no key.
+      anthropic-api-key: ${{ github.event_name == 'pull_request' && secrets.ANTHROPIC_API_KEY || '' }}

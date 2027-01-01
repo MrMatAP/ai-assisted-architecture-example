@@ -3,7 +3,8 @@ name: aia-notify
 
 on:
   issues:
-    types: [ labeled ]
+    # labeled: mentions on aia:on-issue issues (ADR-11); all of them: aia:challenged kept current (ADR-98).
+    types: [ labeled, unlabeled, opened, edited, closed, reopened ]
 
 permissions:
   contents: read
@@ -11,4 +12,4 @@ permissions:
 
 jobs:
   aia:
-    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-notify.yml@cfe08826ca22ecec160279d8c7eb31a2506f95e2 # v0.1.44
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-notify.yml@f8fe4569c11d76f298f33a6babc46d31d4f356bc # v0.1.79
