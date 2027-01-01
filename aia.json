@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "methodology": "0.1.79",
+  "methodology": "0.1.95",
   "brand": "docs/brand",
   "roles": {
     "lead_architect": "MrMatAP",
@@ -24,7 +24,7 @@
     "auto_merge": true
   },
   "review": {
-    "enforce": false
+    "approvals": "notification"
   },
   "labels": {
     "proposed_stale_days": 5
