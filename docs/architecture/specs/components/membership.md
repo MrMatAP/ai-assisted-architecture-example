@@ -88,6 +88,11 @@ link.
     a presumed-lost loan still counts as overdue. `membership` alone decides the card state. Success when a test card
     suspended by a day-14 event is active again right after its only overdue copy is returned or marked lost, without a
     desk visit. *From:* ADR-4
+15. `membership` owns the flag that opts a card out of the "due in 3 days" reminder only, and the recipient, channel
+    and address or postal address of each card's reminders; it gives them to `notifier` at send time and erases the
+    flag with the card. Success when a test card that opted out has its flag gone with the card within the erasure
+    run of ADR-6 and a test request from `notifier` for a child card answers with the guardian's address, never a
+    child's. *From:* ADR-9
 
 ## Flows
 
@@ -109,6 +114,7 @@ link.
 | At the desk, the librarian issues and renews library cards for patrons, records commuter proof and suspends cards or lifts suspensions by hand. | Librarian | Membership |  |
 | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. | Membership | City resident register |  |
 | The desk tooling signs librarians in with OpenID Connect against the staff directory and takes their role from directory groups. | Membership | Library staff directory | HTTPS |
+| At send time notifier asks membership for the recipient of a card's reminder (the guardian of a child card, the responsible teacher of an institutional card), the channel, the address or postal address and the due-in-3-days opt-out flag. It holds the answer only in the outbound message until it is accepted. | Notifier | Membership | HTTPS |
 | The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. | Patron portal | Membership | HTTPS |
 
 ## Controls and disciplines
@@ -121,6 +127,7 @@ link.
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
 - [ADR-7](../../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
+- [ADR-9](../../../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
 - [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
@@ -136,4 +143,4 @@ Source: [docs/specs/components/membership.md](../../../specs/components/membersh
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*

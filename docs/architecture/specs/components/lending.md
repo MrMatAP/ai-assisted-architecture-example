@@ -147,7 +147,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
   - *From:* ADR-32
 
 ## Notes
-- The open-reservation check of R-3 depends on the decision on #8; the channels and recipients of reminders on #9.
+- The open-reservation check of R-3 depends on the decision on #8. The channels and recipients of reminders are decided in ADR-9.
 - What a renewal does while `membership` is unreachable is not decided by ADR-4 (see renew-loan).
 - Rotating the webhook's shared secret yearly is a runbook item for operations; R-31 (ADR-32) requires that it loses no webhook, with the old and the new secret both accepted during an overlap.
 - `lending` reads a copy's replacement price from `catalogue` (catalogue R-8) when it raises a replacement or damage charge.
@@ -169,7 +169,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 | Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge. | Catalogue | Lending | AMQP |
 | The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. | City payment service | Lending | HTTPS |
 | Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue. | Lending | Membership | AMQP |
-| Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number or barcode, and no title until issue #9 decides otherwise. | Lending | Notifier | AMQP |
+| Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number, barcode or title. | Lending | Notifier | AMQP |
 | Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. | Lending | City payment service | HTTPS |
 | Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox. | Lending | Catalogue | HTTPS |
 | Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again. | Lending | Membership | HTTPS |
@@ -186,6 +186,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 - [ADR-3](../../../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md): Library cards of four kinds, owned by membership, decide who may borrow
 - [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
+- [ADR-9](../../../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
 - [ADR-29](../../../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md): Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days
 - [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
@@ -202,4 +203,4 @@ Source: [docs/specs/components/lending.md](../../../specs/components/lending.md)
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*

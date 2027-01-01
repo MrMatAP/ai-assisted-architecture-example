@@ -7,8 +7,8 @@
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know
 which systems outside Library lending it relies on: the city resident register, to decide who may borrow, the regional
 union catalogue, for the titles it lends, the city identity provider and the library staff directory, to know who is
-signing in, the city payment service, which holds the fees patrons owe, and the city's message broker, which carries
-the loan events. You know what passes between them and
+signing in, the city payment service, which holds the fees patrons owe, the city's message broker, which carries
+the loan events, and the city mail relay, which sends the reminders. You know what passes between them and
 Library lending, and what stays outside the library's control.
 
 ## Business context
@@ -22,7 +22,7 @@ The same person later opens the patron portal to renew a book. They do not get a
 them to the city identity provider, where they sign in with the account they already hold with the city, and the
 portal then shows the loans of their card.
 
-The library relies on six systems it does not build:
+The library relies on seven systems it does not build:
 
 - **City resident register.** The city's authoritative source of residency, used so that the desk and the portal apply
   the same rule rather than each librarian judging residency case by case as the desk does today
@@ -36,6 +36,8 @@ The library relies on six systems it does not build:
   fees patrons owe
 - **City message broker.** The city's managed broker, used so that the library runs no messaging platform of its own
   for loan events and lost-copy events
+- **City mail relay.** The city's existing mail relay, used so that the library runs no mail servers of its own to send
+  reminders
 
 What the person then borrows is described at two levels. A *title* is a work in one edition, with author, title,
 edition and subjects. Patrons search for titles. A *copy* is one physical item of a title, with its own barcode and one
@@ -175,6 +177,28 @@ queued message holds a card number. What this means in practice is explained in
 contact and an escalation path for a broker outage are still to be recorded, and so is the library's access to the
 broker's queue depth; see [Risks and technical debt](11-risks-and-technical-debt.md#the-broker-belongs-to-the-city).
 
+### City mail relay
+
+Reminders reach patrons as e-mails and letters, and the library sends neither itself. The city already runs a mail
+relay, and `notifier`, the part of Library lending that delivers reminders, hands its messages to it. The relay belongs
+to the city and is outside the library's control. The library runs no mail servers.
+
+| **Exchange** | **When** | **What the Relay Receives** |
+| --- | --- | --- |
+| E-mail | As each reminder falls due | The recipient's address and a message with a due date and a number of items |
+| Letter batch | Once a day, with a cut-off at 06:00 | The recipients' names and postal addresses and one message each, with the same content |
+
+The 06:00 cut-off lets the 07:00 morning check see whether the batch went out. A message never names a title or author,
+also not in a subject line or on an envelope, because e-mail travels in clear text and letters are opened by others at
+home. The relay therefore sees addresses and names, but never what anyone reads.
+
+Because the relay sees addresses and names, the city is the processor, and the processing agreement is with the city. It
+must exist before `notifier` hands messages over. The relay keeps nothing beyond its own delivery logs, for at most 30
+days. `notifier` treats a delivery as failed when the relay reports a bounce or a rejection, or gives no accepted answer
+within 24 hours. How `notifier` then retries and what the desk does is described in
+[Building block view](05-building-block-view.md#notifier). The model names `docs/interfaces/city-mail-relay.md` as the
+specification of the exchange, over SMTP (Simple Mail Transfer Protocol); that document is not written yet.
+
 ### Librarians and patrons
 
 Librarians maintain the library's own holdings. They add and change copies, set and correct each copy's replacement
@@ -200,7 +224,8 @@ Library lending has these parts so far:
 - **`patron-portal`** is where patrons see and renew their loans. It signs patrons in and asks `membership` which cards
   they may act on.
 - **`lending`**, the part that owns loans, asks `membership` whether a card may borrow now.
-- **`notifier`** delivers the reminders among the loan events `lending` publishes.
+- **`notifier`** delivers the reminders among the loan events `lending` publishes, by e-mail or letter through the city
+  mail relay. It keeps no contact data: it asks `membership` for the recipient and the address at the moment it sends.
 
 `catalogue` decides what can be lent:
 
@@ -222,7 +247,8 @@ see [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
 Not yet decided:
 
 - How reservations are placed and served, on which a renewal's open-reservation check depends (issue #8)
-- Through which channels patrons are reminded and notified (issue #9)
+
+How patrons are reminded is no longer open: ADR-9 sets it, see [Building block view](05-building-block-view.md#notifier).
 
 > **Learn more**
 > The decisions behind this page are ADR-3,
@@ -235,6 +261,8 @@ Not yet decided:
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
+> ADR-9,
+> [Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md),
 > ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
 > and ADR-32,
@@ -259,6 +287,7 @@ Not yet decided:
 | Partner | Direction | What | Protocol | Inside |
 |---|---|---|---|---|
 | City identity provider | out | The portal signs patrons in with OpenID Connect (authorization code flow with PKCE) and receives only the subject identifier, display name and verified e-mail address. | HTTPS | Patron portal |
+| City mail relay | out | Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days. | SMTP | Notifier |
 | City payment service | in | The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. | HTTPS | Lending |
 | City payment service | out | Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. | HTTPS | Lending |
 | City resident register | out | Membership queries the register at sign-up, at renewal and on a child card's 16th birthday, and consumes its nightly move-out file. |  | Membership |
@@ -274,4 +303,4 @@ Not yet decided:
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*

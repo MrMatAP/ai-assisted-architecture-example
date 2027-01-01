@@ -6,8 +6,8 @@
 
 This page is for library staff, engineers and the city's privacy and operations people. After reading it, you know why
 one building block, `membership`, decides who may borrow and which cards a signed-in person reaches, another,
-`catalogue`, owns titles, copies and their states, and a third, `lending`, owns loans; what `notifier` does with the
-loan events; what each owns, and what `patron-portal` and the rest of Library lending may ask of them. You also know
+`catalogue`, owns titles, copies and their states, and a third, `lending`, owns loans; how `notifier` turns the
+loan events into reminders that reveal no reading history; what each owns, and what `patron-portal` and the rest of Library lending may ask of them. You also know
 the protocol and specification of each boundary of `lending`, and how loan events travel between the building blocks.
 
 ## Membership
@@ -270,7 +270,8 @@ asking the team on the other (ADR-32).
 | `lending` raises charges | HTTPS, JSON body, payment service REST API v3 | The payment service's OpenAPI document, the city |
 | The payment service reports a charge state | HTTPS POST, signed in `X-Payment-Signature` | The payment service's webhook description, the city |
 
-The OpenAPI and AsyncAPI documents are named in the model but are not written yet.
+The OpenAPI and AsyncAPI documents are named in the model but are not written yet. The two boundaries of `notifier`
+are not boundaries of `lending` and are described in [Notifier](#notifier).
 
 OpenAPI documents live in this repository under `docs/interfaces/`, because the service repositories do not exist yet
 and the reference must resolve from the architecture. The providing component owns each, with the major version in the
@@ -306,19 +307,84 @@ librarian scans it at its home branch.
 ## Notifier
 
 `notifier` turns loan events into reminders for patrons. `lending` decides when a patron is reminded, by publishing the
-due-in-3-days and overdue day 1, 7 and 14 events; `notifier` decides how. It never delivers the same event twice: it
-recognises each event by its loan id, event kind and due date.
+due-in-3-days and overdue day 1, 7 and 14 events; `notifier` decides how.
 
-An event carries only the loan id, event kind, due date and card number. `notifier` uses the card number only to find
-the recipient, and looks up the contact through `membership` at the moment it sends; the event never holds a name or
-contact details. Where else `notifier` looks up the recipient is part of
-[issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9). A reminder names no card number and
-no barcode, and no title either, for example "1 item is due on 12 March, see the portal". A reminder that someone else
-sees must not reveal what the patron reads, so a title appears only if #9 allows it on purpose.
+The difficulty is what a reminder may say. E-mail travels in clear text and letters are opened by others at home, so a
+reminder that named a title would tell a whole household, or anyone reading the mail, what a patron reads. The simplest
+reminder, "your book *Title* is due", is therefore rejected. A reminder names the due date and the number of items,
+never a title or author, and points to `patron-portal` for the list, for example "3 items are due on 12 March, see the
+portal". The same holds for an e-mail subject line and for the outside of a letter's envelope. It also names no card
+number or barcode.
 
-Letting `lending` send e-mails itself was rejected, because channels and opt-outs belong in one place. Which channels
-`notifier` uses, how patrons opt out, who receives a child's reminders and whether a reminder may name the title are
-decided in [issue #9](https://github.com/MrMatAP/ai-assisted-architecture-example/issues/9).
+### Channels and recipients
+
+`notifier` delivers by e-mail and by letter only: e-mail when the card holds an address, a letter otherwise. The desk
+records the choice at sign-up and the patron can change it in `patron-portal`. Both channels need nothing beyond what
+`membership` already holds. There is no SMS, because it would need a phone number the library does not collect. A later
+channel needs its own decision that names the data it adds.
+
+| **Card** | **Who is reminded** | **Where** |
+| --- | --- | --- |
+| Adult (resident or commuter) | The cardholder | The address or postal address on the card |
+| Child | The guardian, for every reminder; the child receives none | The guardian's address or postal address; `notifier` is never given a child's own contact data |
+| Institutional | The responsible teacher named on the card | The school's address on the card |
+
+The guardian is liable for a child's loans, as the [card kinds](#card-kinds) show. `membership` owns the recipient, the channel and the
+address, and gives them to `notifier` at send time.
+
+### What a patron may switch off
+
+A patron may opt out of the "due in 3 days" reminder only, by a flag on the card that `membership` owns, so the flag is
+erased with the card. Every overdue reminder (day 1, 7 and 14) and the closing notice of the move-out grace period are
+*service messages*: a patron cannot opt out of them. Opting out of every reminder was rejected, because the day-14
+reminder announces a suspension and the patron must be told before being blocked. The contact data is never used for
+marketing or newsletters.
+
+### What notifier keeps
+
+`notifier` keeps no copy of contact data. At send time it asks `membership` for the recipient, the channel, the address
+or postal address and the opt-out flag, and holds the answer only in the outbound message until the relay accepts it. A
+second store of addresses would need its own erasure and could drift from `membership`, which is why a copy was
+rejected.
+
+What `notifier` keeps is the *delivery record* of each reminder: the event key (loan id, event kind, due date), channel,
+time and outcome (accepted, bounced or failed), and never an address, a name, a title, a barcode or a loan's copy. The
+record has two jobs:
+
+- It is the guard against duplicates. `notifier` refuses a second message for the same event key, also after a restore.
+- It answers a "you never told me" dispute without becoming a second reading history. Library operations alone reads
+  it, and only to investigate a reported failure.
+
+Delivery records are erased on fixed periods, from 30 days after an accepted delivery to 60 or 90 days for a failed one
+whose desk worklist entry is still open. The periods, their reasons and the nightly erasure run are in
+[Reminders that reveal no reading history](08-crosscutting-concepts.md#reminders-that-reveal-no-reading-history).
+
+### Sending through the city mail relay
+
+`notifier` does not send mail itself. It hands e-mails to the city mail relay as they fall due and one letter batch a
+day, with a cut-off at 06:00 so that the 07:00 morning check can see whether it went out; see
+[City mail relay](03-context-and-scope.md#city-mail-relay). A delivery failed when the relay reports a bounce or a
+rejection, or when there is no accepted answer within 24 hours. `notifier` then retries for 24 hours and afterwards puts
+the card on the desk worklist with the outcome "address bounced" and no address in the entry. The desk asks the patron
+for a new address or switches the patron to letter. In week 6 the desk worklist reminds the desk of every open "address
+bounced" entry, so that a case is handled, or consciously left open, before the delivery record is erased.
+
+| **Boundary** | **Protocol** | **Specification** |
+| --- | --- | --- |
+| `notifier` asks `membership` for the recipient and address | HTTPS | `docs/interfaces/membership-api.openapi.yaml` |
+| `notifier` hands messages to the city mail relay | SMTP | `docs/interfaces/city-mail-relay.md` |
+
+The second document is named in the model and is not written yet.
+
+### When notifier is down
+
+`lending` keeps its ordered outbox, so reminders go late, not never. A "due in 3 days" reminder is sent only up to its
+due date; overdue reminders are always sent. After a missed night
+`notifier` catches up without a manual step, rate-limited so that it does not swamp the city mail relay. It plans for
+4,000 reminders a night and up to 15,000 within 30 minutes. The alerts and the signals the morning check reads are in
+[Logging and observability without personal data](08-crosscutting-concepts.md#logging-and-observability-without-personal-data).
+
+Letting `lending` send e-mails itself was rejected, because channels and opt-outs belong in one place.
 
 ## Not yet decided
 
@@ -329,7 +395,8 @@ These questions are left to later issues or still open:
 - How a returned lost copy's state follows the return, since only a librarian moves a copy from *lost* back to
   *on shelf* (open in ADR-4)
 - How reservations are placed and served, which the renewal check depends on (issue #8)
-- The channels, opt-outs and recipients of reminders, and whether a reminder may name the title (issue #9)
+
+How patrons are reminded is no longer open: ADR-9 sets the channels, recipients, opt-outs and content of a reminder.
 
 What is kept of a closed card, a guardian link and a manual suspension is no longer open: ADR-6 sets it, see
 [Crosscutting concepts](08-crosscutting-concepts.md#retention-periods).
@@ -345,6 +412,8 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md),
 > ADR-7,
 > [Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory](../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md),
+> ADR-9,
+> [Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md),
 > ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
 > and ADR-32,
@@ -357,7 +426,7 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 ## Related pages
 
 - See [Context and scope](03-context-and-scope.md) for the city resident register, the city identity provider, the
-  library staff directory, the regional union catalogue and the city payment service
+  library staff directory, the regional union catalogue, the city payment service and the city mail relay
 - See [Runtime view](06-runtime-view.md) for how a sign-in passes through `patron-portal` and `membership`, and how
   these building blocks work together when a copy is borrowed and returned, a loan is renewed, and in the nightly
   overdue run
@@ -373,11 +442,11 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 | Catalogue | Owns titles, copies, copy states and each copy's replacement price and is their single source of truth; mirrors the states on loan, in transit and on shelf that lending sets, and imports titles nightly from the regional union catalogue. |  | [catalogue](../specs/components/catalogue.md) |
 | Lending | Owns loans and is the single source of truth for who has which copy. Checks out, renews and returns copies, enforces loan limits, publishes loan events, raises charges in the city payment service, learns by webhook and a nightly check when they are paid, and delivers all of it to the other services through an ordered outbox. |  | [lending](../specs/components/lending.md) |
 | Membership | Owns library cards: their kinds, states and eligibility. Answers whether a patron may borrow now, checks residency against the city resident register and applies its nightly move-out file. Holds card links to city identities, guardian-linked accounts with salted PIN hashes and failed link attempts, and sends the notice of every new card link. |  | [membership](../specs/components/membership.md) |
-| Notifier | Delivers reminders to patrons from the loan events lending publishes; decides how a patron is reminded, while lending decides when. |  | [notifier](../specs/components/notifier.md) |
+| Notifier | Delivers reminders to patrons from the loan events lending publishes, by e-mail or letter only; decides how a patron is reminded, while lending decides when. A message names a due date and a number of items, never a title. It keeps no contact data, asking membership for the address at send time, and holds only delivery records, erased on fixed periods. |  | [notifier](../specs/components/notifier.md) |
 | Patron portal | Where patrons, guardians, responsible teachers and children with a guardian-linked account see and renew their loans. Signs patrons in through the city identity provider, keeps no passwords, and offers catalogue search without sign-in while the provider is down. |  | [patron-portal](../specs/components/patron-portal.md) |
 
 [← Solution Strategy](04-solution-strategy.md) · [Contents](../index.md) · [Runtime View →](06-runtime-view.md)
 
 ---
 
-*Architecture v1.1.37. Generated from the sources; do not edit.*
+*Architecture v1.1.38. Generated from the sources; do not edit.*
