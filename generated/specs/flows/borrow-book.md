@@ -68,4 +68,4 @@ Source: [drafted/specs/flows/borrow-book.md](../../../drafted/specs/flows/borrow
 
 ---
 
-*Architecture v1.1.55. Generated from the sources; do not edit.*
+*Architecture v1.1.56. Generated from the sources; do not edit.*
