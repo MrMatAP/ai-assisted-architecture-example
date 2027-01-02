@@ -19,6 +19,16 @@ the loan to a charge in `city-payment-service`.
 the city issues to anyone with a verified e-mail address. Commuters and teachers who live elsewhere use a guest
 account, so no adult needs a local account.
 
+**Contract Proposal**: the contract of a boundary as this architecture proposes it, kept under
+`drafted/contracts/<provider-id>/` and handed to the engineer to realize. The engineer may depart from it when
+realizing it; only a change of protocol, of the contract's owner or of the relationship is challenged.
+
+**Contract Realization**: the place where the realized or published contract lives, such as the URL of the city
+payment service's published API. It replaces a proposal once the contract is published.
+
+**Contract test**: a test in the provider's build that fails when a message or payload departs from the contract, for
+example a fifth field in a loan event or an example that carries a field its schema does not declare (ADR-32, ADR-79).
+
 **Copy**: one physical item of a title, identified by a unique barcode and belonging to one home branch. Every loan
 refers to a copy, never to a title. The desk scanner reads barcodes, so every loan needs one unambiguous item.
 
