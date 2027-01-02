@@ -303,4 +303,4 @@ How patrons are reminded is no longer open: ADR-9 sets it, see [Building block v
 
 ---
 
-*Architecture v1.1.46. Generated from the sources; do not edit.*
+*Architecture v1.1.47. Generated from the sources; do not edit.*

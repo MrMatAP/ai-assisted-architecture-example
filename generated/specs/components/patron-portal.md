@@ -91,4 +91,4 @@ Source: [drafted/specs/components/patron-portal.md](../../../drafted/specs/compo
 
 ---
 
-*Architecture v1.1.46. Generated from the sources; do not edit.*
+*Architecture v1.1.47. Generated from the sources; do not edit.*
