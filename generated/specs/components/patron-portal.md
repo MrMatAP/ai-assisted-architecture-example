@@ -60,6 +60,12 @@ named on them as guardian or responsible teacher.
 | The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out. | Patron portal | Lending | HTTPS |
 | The portal resolves a signed-in city identity to its card link and to the cards that name it as guardian or responsible teacher, creates card links, and checks guardian-linked accounts and their PINs. | Patron portal | Membership | HTTPS |
 
+## Contracts
+
+| Contract | Provider | Relationships | Realization |
+|---|---|---|---|
+| [lending-api.openapi.yaml](../../../docs/interfaces/lending-api.openapi.yaml) | nding-api.openapi.yaml | patron-portal-uses-lending | *Not yet provided* |
+
 ## Controls and disciplines
 
 *None.*
@@ -85,4 +91,4 @@ Source: [drafted/specs/components/patron-portal.md](../../../drafted/specs/compo
 
 ---
 
-*Architecture v1.1.43. Generated from the sources; do not edit.*
+*Architecture v1.1.44. Generated from the sources; do not edit.*
