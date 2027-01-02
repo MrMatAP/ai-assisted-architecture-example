@@ -34,7 +34,7 @@ jobs:
     concurrency:
       group: aia-pr-${{ github.event.pull_request.number || github.event.issue.number }}-${{ github.event_name == 'pull_request' && 'change' || 'approval' }}
       cancel-in-progress: true
-    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-pr.yml@c80746662492152820dafe64aa2cbf6b1112509d # v0.1.131
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-pr.yml@72e808bf27f3f2a541e71d32afdab605228d68cb # v0.1.133
     secrets:
       # Approval runs never run AI advice, so they get no key.
       anthropic-api-key: ${{ github.event_name == 'pull_request' && secrets.ANTHROPIC_API_KEY || '' }}
