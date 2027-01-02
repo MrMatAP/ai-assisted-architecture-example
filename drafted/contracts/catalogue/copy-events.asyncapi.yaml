@@ -1,0 +1,73 @@
+asyncapi: 2.6.0
+info:
+  title: Copy events
+  version: 1.0.0
+  description: |
+    Contract Proposal of `catalogue` for its consumer `lending`, ADR-79 amending ADR-32. Major version 1 is in this
+    document, not in a file name. The engineer may depart from this proposal when realizing it; only a change of
+    protocol, of the contract's owner or of the relationship is a challenge (ADR-76).
+
+    Privacy. The payload carries the copy and nothing that identifies a patron: no card number, patron id, name, loan
+    id or title. It is closed with `additionalProperties: false` and has no `anyOf`, `oneOf` or free-form object or
+    string. The broker must not log message bodies, and a message not consumed or replayed is deleted after 7 days.
+    A contract test fails a payload with an extra field and an example carrying a field the schema does not declare.
+
+    Should an example ever need a card number, it is synthetic and starts with `XX`, a prefix the card-number issuer
+    never hands out; this contract has none. No real host name, secret or key appears in this document.
+defaultContentType: application/json
+servers:
+  cityBroker:
+    url: broker.invalid:5671
+    protocol: amqps
+    description: The city's managed AMQP 0-9-1 broker, over TLS. The address is a placeholder; the real host is configuration.
+channels:
+  copy-events:
+    description: |
+      Exchange `copy-events`. Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so
+      that lending can turn the loan lost or close it. Delivery is at-least-once and consumers are idempotent on
+      (copy barcode, new state, changed at). A message is dead-lettered after 5 failed attempts. Each message
+      carries a W3C `traceparent` header.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: copy-events, type: topic, durable: true, autoDelete: false }
+    subscribe:
+      operationId: consumeCopyEvent
+      summary: Consume copy-state changes.
+      message:
+        $ref: '#/components/messages/CopyEvent'
+components:
+  messages:
+    CopyEvent:
+      name: CopyEvent
+      title: A copy changed state
+      contentType: application/json
+      headers:
+        type: object
+        additionalProperties: false
+        required: [traceparent]
+        properties:
+          traceparent:
+            type: string
+            pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+      payload:
+        $ref: '#/components/schemas/CopyEventPayload'
+      examples:
+        - name: copy marked lost
+          headers: { traceparent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }
+          payload: { copyBarcode: B-0000123, newState: lost, changedAt: '2027-01-05T09:30:00Z' }
+  schemas:
+    CopyEventPayload:
+      type: object
+      additionalProperties: false
+      required: [copyBarcode, newState, changedAt]
+      properties:
+        copyBarcode:
+          type: string
+          pattern: '^B-[0-9]{7}$'
+        newState:
+          type: string
+          enum: [lost, inRepair, withdrawn]
+        changedAt:
+          type: string
+          format: date-time

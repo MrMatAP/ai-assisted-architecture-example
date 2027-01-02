@@ -13,6 +13,6 @@
   "description": "Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox.",
   "protocol": "HTTPS",
   "metadata": {
-    "specification": "docs/interfaces/catalogue-api.openapi.yaml"
+    "specification": "drafted/contracts/catalogue/catalogue-api.openapi.yaml"
   }
 }

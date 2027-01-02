@@ -13,6 +13,6 @@
   "description": "Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again.",
   "protocol": "HTTPS",
   "metadata": {
-    "specification": "docs/interfaces/membership-api.openapi.yaml"
+    "specification": "drafted/contracts/membership/membership-api.openapi.yaml"
   }
 }

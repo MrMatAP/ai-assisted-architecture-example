@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Membership API
+  version: 1.0.0
+  description: |
+    Contract Proposal of `membership` for `lending` (eligibility) and `notifier` (contact at send time), ADR-79
+    amending ADR-32. Major version 1 is in the server path (`/v1`). The engineer may depart from this proposal when
+    realizing it; only a change of protocol, of the contract's owner or of the relationship is a challenge (ADR-76).
+
+    Privacy: a library card number is patron identity. It travels in the request body, never in a path or query
+    string. The contact is given only at send time, is held by the caller only until the message is accepted, and
+    is never logged; logs hold no name, contact, title or body. Every example card number is synthetic and starts
+    with `XX`, a prefix the card-number issuer never hands out. No real card number, name, e-mail address, host name,
+    secret or key appears in this document.
+servers:
+  - url: /v1
+security:
+  - serviceToken: []
+paths:
+  /eligibility/check:
+    post:
+      operationId: checkEligibility
+      summary: May this card borrow now? Lending never decides eligibility itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardRef' }
+            example: { cardNumber: XX0000001 }
+      responses:
+        '200':
+          description: The answer. A card that may not borrow is a normal answer, not an error.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Eligibility' }
+              example: { mayBorrow: true, cardKind: resident, openLoanLimit: 20 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /reminder-recipients/lookup:
+    post:
+      operationId: lookupReminderRecipient
+      summary: Recipient, channel and address for a card's reminders, at send time. A child card answers with the guardian's address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipientRequest' }
+            example: { cardNumber: XX0000001, eventKind: overdueDay7 }
+      responses:
+        '200':
+          description: Where to send. Nothing here is kept by the caller beyond acceptance of the message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipient' }
+              example: { send: true, channel: email, address: patron@example.invalid }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: An authenticated, authorised calling component.
+  responses:
+    Unauthorized:
+      description: No or invalid credentials.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unauthorized, message: Credentials missing or invalid. }
+    NotFound:
+      description: No such card.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: not_found, message: No such card. }
+    Unavailable:
+      description: Membership cannot answer now (for instance the register check is down); the caller follows its own outage rule.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unavailable, message: Try again later. }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string, description: 'No card number, name or contact.' }
+    CardNumber:
+      type: string
+      description: 'A library card number; patron identity. Examples use the synthetic prefix XX.'
+      pattern: '^[A-Z0-9]{6,20}$'
+    CardRef:
+      type: object
+      additionalProperties: false
+      required: [cardNumber]
+      properties:
+        cardNumber: { $ref: '#/components/schemas/CardNumber' }
+    Eligibility:
+      type: object
+      additionalProperties: false
+      required: [mayBorrow, cardKind, openLoanLimit]
+      properties:
+        mayBorrow: { type: boolean }
+        cardKind: { type: string, enum: [resident, commuter, child, institutional] }
+        openLoanLimit: { type: integer, description: '20 adult, 10 child, 60 institutional.' }
+        reason:
+          type: string
+          enum: [suspended, expired, closed]
+          description: Present when mayBorrow is false; no free text.
+    RecipientRequest:
+      type: object
+      additionalProperties: false
+      required: [cardNumber, eventKind]
+      properties:
+        cardNumber: { $ref: '#/components/schemas/CardNumber' }
+        eventKind: { type: string, enum: [dueIn3Days, overdueDay1, overdueDay7, overdueDay14] }
+    Recipient:
+      type: object
+      additionalProperties: false
+      required: [send]
+      properties:
+        send: { type: boolean, description: False when the card opted out of this reminder. }
+        channel: { type: string, enum: [email, post] }
+        address: { type: string, description: 'E-mail or postal address; the guardian''s for a child card, the school''s for an institutional card. Held by the caller only until the message is accepted.' }

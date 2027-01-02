@@ -13,6 +13,6 @@
   "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out.",
   "protocol": "HTTPS",
   "metadata": {
-    "specification": "docs/interfaces/lending-api.openapi.yaml"
+    "specification": "drafted/contracts/lending/lending-api.openapi.yaml"
   }
 }

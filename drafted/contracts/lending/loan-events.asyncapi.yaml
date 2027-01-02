@@ -1,0 +1,81 @@
+asyncapi: 2.6.0
+info:
+  title: Loan events
+  version: 1.0.0
+  description: |
+    Contract Proposal of `lending` for the consumers `membership` and `notifier`, ADR-79 amending ADR-32. Major
+    version 1 is in the channel and exchange names and in this document, not in a file name. The engineer may depart
+    from this proposal when realizing it; only a change of protocol, of the contract's owner or of the relationship
+    is a challenge (ADR-76).
+
+    Privacy. A library card number is patron identity, and together with the loan id and the due date it is loan
+    history. The payload therefore has exactly four required properties (card number, loan id, event kind, due
+    date), is closed with `additionalProperties: false`, and has no `anyOf`, `oneOf` or free-form object or string.
+    Never the patron's name or contact details, and never a title. The broker must not log message bodies. A message
+    not consumed or replayed is deleted after 7 days and the broker is not backed up. A contract test fails a payload
+    with a fifth field and an example carrying a field the schema does not declare.
+
+    Every example card number is synthetic and starts with `XX`, a prefix the card-number issuer never hands out.
+    No real card number, name, e-mail address, host name, secret or key appears in this document.
+defaultContentType: application/json
+servers:
+  cityBroker:
+    url: broker.invalid:5671
+    protocol: amqps
+    description: The city's managed AMQP 0-9-1 broker, over TLS. The address is a placeholder; the real host is configuration.
+channels:
+  loan-events:
+    description: |
+      Topic exchange `loan-events`. `membership` and `notifier` each bind their own durable queue to the event kinds
+      they consume, so one slow consumer never holds the other back. Routing on loan id to a single active consumer
+      keeps the order per loan. Delivery is at-least-once; consumers are idempotent on (loan id, event kind, due
+      date); a message is dead-lettered after 5 failed attempts. Each message carries a W3C `traceparent` header.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: loan-events, type: topic, durable: true, autoDelete: false }
+    subscribe:
+      operationId: consumeLoanEvent
+      summary: Consume loan events.
+      message:
+        $ref: '#/components/messages/LoanEvent'
+components:
+  messages:
+    LoanEvent:
+      name: LoanEvent
+      title: A loan event
+      contentType: application/json
+      headers:
+        type: object
+        additionalProperties: false
+        required: [traceparent]
+        properties:
+          traceparent:
+            type: string
+            pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+      payload:
+        $ref: '#/components/schemas/LoanEventPayload'
+      examples:
+        - name: overdue day 14
+          headers: { traceparent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }
+          payload: { cardNumber: XX0000001, loanId: 0b8d2c1e-0000-4000-8000-000000000001, eventKind: overdueDay14, dueDate: '2027-01-23' }
+  schemas:
+    LoanEventPayload:
+      type: object
+      additionalProperties: false
+      required: [cardNumber, loanId, eventKind, dueDate]
+      properties:
+        cardNumber:
+          type: string
+          pattern: '^[A-Z0-9]{6,20}$'
+          description: The library card number. Patron identity; never in a message body log of the broker.
+        loanId:
+          type: string
+          format: uuid
+        eventKind:
+          type: string
+          enum: [dueIn3Days, overdueDay1, overdueDay7, overdueDay14, returned, lost]
+          description: membership consumes overdueDay14, returned and lost; notifier delivers the reminders among the others.
+        dueDate:
+          type: string
+          format: date

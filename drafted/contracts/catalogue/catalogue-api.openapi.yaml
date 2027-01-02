@@ -1,0 +1,135 @@
+openapi: 3.0.3
+info:
+  title: Catalogue API
+  version: 1.0.0
+  description: |
+    Contract Proposal of `catalogue` for `lending`, ADR-79 amending ADR-32. Major version 1 is in the server path
+    (`/v1`). Copy-state changes from lending's outbox are idempotent PUTs, so a retry changes nothing. The engineer
+    may depart from this proposal when realizing it; only a change of protocol, of the contract's owner or of the
+    relationship is a challenge (ADR-76).
+
+    Privacy: catalogue holds no patron data. No request, response, log, trace or metric label here carries a card
+    number, patron id, name or loan id. The actor of a change is the calling component, with the staff account when
+    it happens at the desk. No real host name, secret or key appears in this document.
+servers:
+  - url: /v1
+security:
+  - serviceToken: []
+paths:
+  /copies/{barcode}:
+    get:
+      operationId: lookupCopy
+      summary: Look up a copy by barcode (on shelf, or in transit when in hand), with its replacement price.
+      parameters:
+        - { $ref: '#/components/parameters/Barcode' }
+      responses:
+        '200':
+          description: The copy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Copy' }
+              example: { barcode: B-0000123, state: onShelf, homeBranch: central, replacementPrice: '25.00', titleIsbn: '9780000000002' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /copies/{barcode}/state:
+    put:
+      operationId: setCopyState
+      summary: |
+        Set a copy's state. Only lending sets onLoan and inTransit and returns a copy from onLoan to onShelf; any
+        other target from the wrong kind of writer is refused. Idempotent: the same target again changes nothing.
+      parameters:
+        - { $ref: '#/components/parameters/Barcode' }
+        - name: X-Staff-Account
+          in: header
+          required: false
+          description: The staff account when the change happens at the desk; absent for kiosks.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StateChange' }
+            example: { state: onLoan }
+      responses:
+        '200':
+          description: The copy in its new (or unchanged) state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Copy' }
+              example: { barcode: B-0000123, state: onLoan, homeBranch: central, replacementPrice: '25.00', titleIsbn: '9780000000002' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: An authenticated, authorised calling component.
+  parameters:
+    Barcode:
+      name: barcode
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Unauthorized:
+      description: No or invalid credentials.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unauthorized, message: Credentials missing or invalid. }
+    Forbidden:
+      description: This kind of writer may not set that state.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: forbidden, message: Only a librarian sets this state. }
+    NotFound:
+      description: No such copy.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: not_found, message: No such copy. }
+    Conflict:
+      description: The transition is not allowed (for instance out of withdrawn, which is terminal).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: conflict, message: A withdrawn copy keeps its state. }
+    Unavailable:
+      description: Catalogue cannot answer now; lending keeps the change in its ordered outbox and retries.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unavailable, message: Try again later. }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    CopyState:
+      type: string
+      enum: [onShelf, onLoan, inTransit, inRepair, lost, withdrawn]
+    StateChange:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: { $ref: '#/components/schemas/CopyState' }
+    Copy:
+      type: object
+      additionalProperties: false
+      required: [barcode, state, homeBranch, replacementPrice]
+      properties:
+        barcode: { type: string }
+        state: { $ref: '#/components/schemas/CopyState' }
+        homeBranch: { type: string }
+        replacementPrice: { type: string, pattern: '^[0-9]+\.[0-9]{2}$', description: Read by lending when it raises a replacement or damage charge. }
+        titleIsbn: { type: string }

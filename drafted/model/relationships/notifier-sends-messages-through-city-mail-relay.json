@@ -10,9 +10,9 @@
       }
     }
   },
-  "description": "Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days.",
+  "description": "Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The library requires that the relay keeps nothing beyond its own delivery logs, for at most 30 days; the city has not confirmed it.",
   "protocol": "SMTP",
   "metadata": {
-    "specification": "docs/interfaces/city-mail-relay.md"
+    "specification": "drafted/contracts/city-mail-relay/city-mail-relay.md"
   }
 }
