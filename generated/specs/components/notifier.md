@@ -68,9 +68,9 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 
 ## Decisions
 
-- [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
-- [ADR-9](../../../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
-- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-4](../../../drafted/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
+- [ADR-9](../../../drafted/adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
+- [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -81,8 +81,8 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
 
-Source: [docs/specs/components/notifier.md](../../../specs/components/notifier.md) · [Contents](../../index.md)
+Source: [drafted/specs/components/notifier.md](../../../drafted/specs/components/notifier.md) · [Contents](../../index.md)
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*

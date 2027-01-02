@@ -69,8 +69,8 @@ A copy is returned at any branch, at the desk, at a kiosk or in a book drop; len
 
 ## Decisions
 
-- [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
-- [ADR-29](../../../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md): Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days
+- [ADR-4](../../../drafted/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
+- [ADR-29](../../../drafted/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md): Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days
 
 ## Owners
 
@@ -81,8 +81,8 @@ A copy is returned at any branch, at the desk, at a kiosk or in a book drop; len
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
 
-Source: [docs/specs/flows/return-book.md](../../../specs/flows/return-book.md) · [Contents](../../index.md)
+Source: [drafted/specs/flows/return-book.md](../../../drafted/specs/flows/return-book.md) · [Contents](../../index.md)
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*

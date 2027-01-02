@@ -75,10 +75,10 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 
 ## Decisions
 
-- [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
-- [ADR-5](../../../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md): The catalogue owns titles, copies and their states
-- [ADR-6](../../../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
-- [ADR-32](../../../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-4](../../../drafted/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
+- [ADR-5](../../../drafted/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md): The catalogue owns titles, copies and their states
+- [ADR-6](../../../drafted/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
+- [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
 
 ## Owners
 
@@ -89,8 +89,8 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
 
-Source: [docs/specs/components/catalogue.md](../../../specs/components/catalogue.md) · [Contents](../../index.md)
+Source: [drafted/specs/components/catalogue.md](../../../drafted/specs/components/catalogue.md) · [Contents](../../index.md)
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*
