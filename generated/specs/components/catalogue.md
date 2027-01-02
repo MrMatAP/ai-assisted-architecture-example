@@ -73,8 +73,8 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | talogue-api.openapi.yaml | lending-uses-catalogue | *Not yet provided* |
-| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | py-events.asyncapi.yaml | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -100,4 +100,4 @@ Source: [drafted/specs/components/catalogue.md](../../../drafted/specs/component
 
 ---
 
-*Architecture v1.1.44. Generated from the sources; do not edit.*
+*Architecture v1.1.46. Generated from the sources; do not edit.*

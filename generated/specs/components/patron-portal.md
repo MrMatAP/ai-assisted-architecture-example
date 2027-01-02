@@ -64,7 +64,7 @@ named on them as guardian or responsible teacher.
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [lending-api.openapi.yaml](../../../docs/interfaces/lending-api.openapi.yaml) | nding-api.openapi.yaml | patron-portal-uses-lending | *Not yet provided* |
+| [lending-api.openapi.yaml](../../../docs/interfaces/lending-api.openapi.yaml) | *Unknown: not a Contract Proposal* | patron-portal-uses-lending | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -91,4 +91,4 @@ Source: [drafted/specs/components/patron-portal.md](../../../drafted/specs/compo
 
 ---
 
-*Architecture v1.1.44. Generated from the sources; do not edit.*
+*Architecture v1.1.46. Generated from the sources; do not edit.*

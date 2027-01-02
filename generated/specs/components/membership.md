@@ -121,8 +121,8 @@ link.
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | an-events.asyncapi.yaml | lending-publishes-loan-events-to-membership | *Not yet provided* |
-| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | mbership-api.openapi.yaml | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-membership | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -150,4 +150,4 @@ Source: [drafted/specs/components/membership.md](../../../drafted/specs/componen
 
 ---
 
-*Architecture v1.1.44. Generated from the sources; do not edit.*
+*Architecture v1.1.46. Generated from the sources; do not edit.*
