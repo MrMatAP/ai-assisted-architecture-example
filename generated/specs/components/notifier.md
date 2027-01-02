@@ -62,6 +62,14 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 | Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days. | Notifier | City mail relay | SMTP |
 | At send time notifier asks membership for the recipient of a card's reminder (the guardian of a child card, the responsible teacher of an institutional card), the channel, the address or postal address and the due-in-3-days opt-out flag. It holds the answer only in the outbound message until it is accepted. | Notifier | Membership | HTTPS |
 
+## Contracts
+
+| Contract | Provider | Relationships | Realization |
+|---|---|---|---|
+| [city-mail-relay.md](../../../docs/interfaces/city-mail-relay.md) | ty-mail-relay.md | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | an-events.asyncapi.yaml | lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | mbership-api.openapi.yaml | notifier-uses-membership | *Not yet provided* |
+
 ## Controls and disciplines
 
 *None.*
@@ -85,4 +93,4 @@ Source: [drafted/specs/components/notifier.md](../../../drafted/specs/components
 
 ---
 
-*Architecture v1.1.43. Generated from the sources; do not edit.*
+*Architecture v1.1.44. Generated from the sources; do not edit.*

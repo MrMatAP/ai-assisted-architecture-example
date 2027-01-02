@@ -69,6 +69,13 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 | Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox. | Lending | Catalogue | HTTPS |
 | The librarian sets and corrects a copy's replacement price, marks copies lost, in repair or withdrawn, and scans copies arriving at their home branch back on shelf. | Librarian | Catalogue |  |
 
+## Contracts
+
+| Contract | Provider | Relationships | Realization |
+|---|---|---|---|
+| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | talogue-api.openapi.yaml | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | py-events.asyncapi.yaml | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+
 ## Controls and disciplines
 
 *None.*
@@ -93,4 +100,4 @@ Source: [drafted/specs/components/catalogue.md](../../../drafted/specs/component
 
 ---
 
-*Architecture v1.1.43. Generated from the sources; do not edit.*
+*Architecture v1.1.44. Generated from the sources; do not edit.*

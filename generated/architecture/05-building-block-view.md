@@ -445,8 +445,21 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 | Notifier | Delivers reminders to patrons from the loan events lending publishes, by e-mail or letter only; decides how a patron is reminded, while lending decides when. A message names a due date and a number of items, never a title. It keeps no contact data, asking membership for the address at send time, and holds only delivery records, erased on fixed periods. |  | [notifier](../specs/components/notifier.md) |
 | Patron portal | Where patrons, guardians, responsible teachers and children with a guardian-linked account see and renew their loans. Signs patrons in through the city identity provider, keeps no passwords, and offers catalogue search without sign-in while the provider is down. |  | [patron-portal](../specs/components/patron-portal.md) |
 
+### Contracts
+
+| Contract | Provider | Relationships | Realization |
+|---|---|---|---|
+| [catalogue-api.openapi.yaml](../../docs/interfaces/catalogue-api.openapi.yaml) | talogue-api.openapi.yaml | lending-uses-catalogue | *Not yet provided* |
+| [city-mail-relay.md](../../docs/interfaces/city-mail-relay.md) | ty-mail-relay.md | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../docs/interfaces/copy-events.asyncapi.yaml) | py-events.asyncapi.yaml | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [lending-api.openapi.yaml](../../docs/interfaces/lending-api.openapi.yaml) | nding-api.openapi.yaml | patron-portal-uses-lending | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../docs/interfaces/loan-events.asyncapi.yaml) | an-events.asyncapi.yaml | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../docs/interfaces/membership-api.openapi.yaml) | mbership-api.openapi.yaml | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
+| [openapi.json](../../https:/developer.city.example/payments/v3/openapi.json) | city.example | lending-raises-charges-in-city-payment-service | *Not yet provided* |
+| [webhooks.html](../../https:/developer.city.example/payments/v3/webhooks.html) | city.example | city-payment-service-reports-charge-state-to-lending | *Not yet provided* |
+
 [← Solution Strategy](04-solution-strategy.md) · [Contents](../index.md) · [Runtime View →](06-runtime-view.md)
 
 ---
 
-*Architecture v1.1.43. Generated from the sources; do not edit.*
+*Architecture v1.1.44. Generated from the sources; do not edit.*

@@ -177,6 +177,18 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 | At a self-service kiosk the patron checks out, renews and returns copies, and drops copies in a book drop for return at the first scan. | Patron | Lending |  |
 | The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out. | Patron portal | Lending | HTTPS |
 
+## Contracts
+
+| Contract | Provider | Relationships | Realization |
+|---|---|---|---|
+| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | talogue-api.openapi.yaml | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | py-events.asyncapi.yaml | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [lending-api.openapi.yaml](../../../docs/interfaces/lending-api.openapi.yaml) | nding-api.openapi.yaml | patron-portal-uses-lending | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | an-events.asyncapi.yaml | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | mbership-api.openapi.yaml | lending-uses-membership | *Not yet provided* |
+| [openapi.json](../../../https:/developer.city.example/payments/v3/openapi.json) | city.example | lending-raises-charges-in-city-payment-service | *Not yet provided* |
+| [webhooks.html](../../../https:/developer.city.example/payments/v3/webhooks.html) | city.example | city-payment-service-reports-charge-state-to-lending | *Not yet provided* |
+
 ## Controls and disciplines
 
 *None.*
@@ -203,4 +215,4 @@ Source: [drafted/specs/components/lending.md](../../../drafted/specs/components/
 
 ---
 
-*Architecture v1.1.43. Generated from the sources; do not edit.*
+*Architecture v1.1.44. Generated from the sources; do not edit.*
