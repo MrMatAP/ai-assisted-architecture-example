@@ -4,7 +4,7 @@ date: 2027-01-02
 issue: 79
 author: MrMatAP
 claimed_by: MrMatAP
-contributors: [MrMatAP (Ada, lead architect; Erin, engineer; Priya, privacy expert)]
+contributors: [MrMatAP]
 introduces: []
 changes: [patron-portal-uses-lending, lending-uses-membership, notifier-uses-membership, lending-uses-catalogue, lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier, catalogue-reports-lost-copies-to-lending, notifier-sends-messages-through-city-mail-relay, lending-raises-charges-in-city-payment-service, city-payment-service-reports-charge-state-to-lending]
 removes: []
