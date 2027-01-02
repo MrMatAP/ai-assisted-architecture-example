@@ -66,9 +66,9 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [city-mail-relay.md](../../../docs/interfaces/city-mail-relay.md) | ty-mail-relay.md | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
-| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | an-events.asyncapi.yaml | lending-publishes-loan-events-to-notifier | *Not yet provided* |
-| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | mbership-api.openapi.yaml | notifier-uses-membership | *Not yet provided* |
+| [city-mail-relay.md](../../../docs/interfaces/city-mail-relay.md) | *Unknown: not a Contract Proposal* | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | notifier-uses-membership | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -93,4 +93,4 @@ Source: [drafted/specs/components/notifier.md](../../../drafted/specs/components
 
 ---
 
-*Architecture v1.1.44. Generated from the sources; do not edit.*
+*Architecture v1.1.46. Generated from the sources; do not edit.*
