@@ -10,9 +10,9 @@
       }
     }
   },
-  "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan.",
+  "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. We build against the city's published version v3, read on 2027-01-02.",
   "protocol": "HTTPS",
   "metadata": {
-    "specification": "https://developer.city.example/payments/v3/webhooks.html"
+    "realization": "https://developer.city.example/payments/v3/webhooks.html"
   }
 }

@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Lending API
+  version: 1.0.0
+  description: |
+    Contract Proposal of `lending` for its callers (the patron portal, desk tooling and kiosks), ADR-79 amending
+    ADR-32. Major version 1 is in the server path (`/v1`); a breaking change becomes `/v2`, run side by side.
+    The engineer may depart from this proposal when realizing it; only a change of protocol, of the contract's
+    owner or of the relationship is a challenge (ADR-76).
+
+    Privacy: a library card number is patron identity, and with a loan id and a due date it is loan history. The
+    card number travels in the request body or a header, never in a path or query string, so it stays out of access
+    logs. Logs hold no name, contact, title, payment card number or request, response or webhook body.
+    Every example card number is synthetic and starts with `XX`, a prefix the card-number issuer never hands out.
+    No real card number, patron name, e-mail address, host name, secret or key appears in this document.
+servers:
+  - url: /v1
+security:
+  - sessionToken: []
+paths:
+  /loans:
+    post:
+      operationId: checkout
+      summary: Check out a copy to a card, at the desk or a kiosk (one operation for both).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+            example: { cardNumber: XX0000001, barcode: B-0000123, branch: central, channel: kiosk }
+      responses:
+        '201':
+          description: Loan recorded, due 21 days ahead.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+              example: { loanId: 0b8d2c1e-0000-4000-8000-000000000001, barcode: B-0000123, dueDate: '2027-01-23', renewalCount: 0, state: open, unchecked: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Refused' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /loans/{loanId}/renewals:
+    post:
+      operationId: renew
+      summary: Renew a loan to 21 days from today, at most twice.
+      parameters:
+        - { $ref: '#/components/parameters/LoanId' }
+      responses:
+        '200':
+          description: Loan renewed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+              example: { loanId: 0b8d2c1e-0000-4000-8000-000000000001, barcode: B-0000123, dueDate: '2027-02-13', renewalCount: 1, state: open, unchecked: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Refused' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /returns:
+    post:
+      operationId: returnCopy
+      summary: Return a copy at any branch, desk, kiosk or book drop. A scan of a copy with no open loan changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReturnRequest' }
+            example: { barcode: B-0000123, branch: north, channel: bookDrop }
+      responses:
+        '200':
+          description: Loan closed, or nothing changed and the copy's current state shown.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReturnResult' }
+              example: { loanClosed: true, copyState: inTransit, lateFee: { chargeId: 7f3a9d10-0000-4000-8000-000000000002, amount: '0.60' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /loans/search:
+    post:
+      operationId: currentLoans
+      summary: Current loans of a card for the desk. Returned loans that still carry the card number need "patron present".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoanSearch' }
+            example: { cardNumber: XX0000001, includeReturned: false }
+      responses:
+        '200':
+          description: The card's loans.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [loans]
+                properties:
+                  loans:
+                    type: array
+                    items: { $ref: '#/components/schemas/Loan' }
+              example: { loans: [ { loanId: 0b8d2c1e-0000-4000-8000-000000000001, barcode: B-0000123, dueDate: '2027-01-23', renewalCount: 0, state: open, unchecked: false } ] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Refused' }
+  /loans/{loanId}/lost:
+    post:
+      operationId: markLost
+      summary: Desk only. Turn a presumed-lost loan into a lost one after the copy is marked lost in the catalogue.
+      parameters:
+        - { $ref: '#/components/parameters/LoanId' }
+      responses:
+        '200':
+          description: Loan lost; replacement charge raised.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+              example: { loanId: 0b8d2c1e-0000-4000-8000-000000000001, barcode: B-0000123, dueDate: '2026-12-01', renewalCount: 0, state: lost, unchecked: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /loans/{loanId}/damage:
+    post:
+      operationId: recordDamage
+      summary: Desk only. Close the loan, set the copy in repair or withdrawn, and optionally raise a damage charge up to the replacement price.
+      description: Lending sets the copy state through catalogue's `setCopyState`, carrying the librarian's `X-Staff-Account`, which is what makes that call an allowed pair there.
+      parameters:
+        - { $ref: '#/components/parameters/LoanId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DamageRequest' }
+            example: { copyOutcome: inRepair, chargeAmount: '4.50' }
+      responses:
+        '200':
+          description: Loan closed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+              example: { loanId: 0b8d2c1e-0000-4000-8000-000000000001, barcode: B-0000123, dueDate: '2027-01-23', renewalCount: 0, state: returned, unchecked: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Refused' }
+  /webhooks/payment-state:
+    post:
+      operationId: receivePaymentState
+      summary: |
+        Receiving endpoint for the city payment service's charge-state callback (complete path
+        `/v1/webhooks/payment-state`). The sender's description is the city's published v3 webhook description; this
+        entry declares only what lending accepts.
+      description: |
+        The signature header is checked over the raw body, in constant time, before anything is parsed. A failure is
+        rejected with 401, counted, and logged without the body. An event whose timestamp is older than 5 minutes is
+        rejected. Both the old and the new secret are accepted during a rotation; the secret is a configuration item
+        (`PAYMENT_WEBHOOK_HMAC_SECRET`) and has no value or example value here. Any field other than the three
+        declared is dropped unread on receipt and never stored or logged, a card number included; the call is still
+        accepted with 204, it is not rejected with 400. A 400 is only for a body that is not JSON or lacks one of the
+        three declared fields. The call is idempotent on charge id and state; a webhook for an unknown or anonymised loan is acknowledged, logged and ignored.
+      security: []
+      parameters:
+        - name: X-Payment-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256 of the raw body, hex encoded.
+          schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentStateCallback' }
+            example: { chargeId: 7f3a9d10-0000-4000-8000-000000000002, state: paid, timestamp: '2027-01-05T09:30:00Z' }
+      responses:
+        '204': { description: Accepted, or acknowledged and ignored; nothing in the body. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    sessionToken:
+      type: http
+      scheme: bearer
+      description: Authenticated and authorised caller; desk and kiosk sessions keep the 5-minute idle and "patron present" rules.
+  parameters:
+    LoanId:
+      name: loanId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Malformed request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: bad_request, message: The request body does not match the schema. }
+    Unauthorized:
+      description: No or invalid credentials, or a failed signature.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unauthorized, message: Credentials missing or invalid. }
+    Forbidden:
+      description: The caller may not do this.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: forbidden, message: This operation needs the desk. }
+    NotFound:
+      description: No such loan, card or copy.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: not_found, message: No such loan. }
+    Conflict:
+      description: The state of the loan or copy does not allow this.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: conflict, message: The copy is already on loan. }
+    Refused:
+      description: A business rule refuses the request (limit reached, card may not borrow, renewal refused, damage charge above the replacement price).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: refused, message: The card has reached its limit of open loans. }
+    Unavailable:
+      description: A needed dependency is unreachable and the operation cannot be queued.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unavailable, message: Membership cannot be reached. }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string, description: 'No card number, name, contact or title.' }
+    Barcode:
+      type: string
+      description: A copy barcode, the same format as in catalogue's API and copy events.
+      pattern: '^B-[0-9]{7}$'
+    CardNumber:
+      type: string
+      description: 'A library card number; patron identity. Examples use the synthetic prefix XX.'
+      pattern: '^[A-Z0-9]{6,20}$'
+    Channel:
+      type: string
+      enum: [desk, kiosk, portal, bookDrop]
+    CheckoutRequest:
+      type: object
+      additionalProperties: false
+      required: [cardNumber, barcode, branch, channel]
+      properties:
+        cardNumber: { $ref: '#/components/schemas/CardNumber' }
+        barcode: { $ref: '#/components/schemas/Barcode' }
+        branch: { type: string }
+        channel: { $ref: '#/components/schemas/Channel' }
+        uncheckedAtDesk:
+          type: boolean
+          description: Desk only, while membership is unreachable, after checking the physical card; at most 5 per card per day.
+    ReturnRequest:
+      type: object
+      additionalProperties: false
+      required: [barcode, branch, channel]
+      properties:
+        barcode: { $ref: '#/components/schemas/Barcode' }
+        branch: { type: string }
+        channel: { $ref: '#/components/schemas/Channel' }
+    ReturnResult:
+      type: object
+      additionalProperties: false
+      required: [loanClosed, copyState]
+      properties:
+        loanClosed: { type: boolean }
+        copyState: { type: string, enum: [onShelf, inTransit, onLoan, inRepair, lost, withdrawn] }
+        lateFee:
+          type: object
+          additionalProperties: false
+          required: [chargeId, amount]
+          properties:
+            chargeId: { type: string, format: uuid }
+            amount: { type: string, pattern: '^[0-9]+\.[0-9]{2}$' }
+    LoanSearch:
+      type: object
+      additionalProperties: false
+      required: [cardNumber]
+      properties:
+        cardNumber: { $ref: '#/components/schemas/CardNumber' }
+        includeReturned: { type: boolean, default: false, description: 'True needs "patron present" on the session.' }
+    DamageRequest:
+      type: object
+      additionalProperties: false
+      required: [copyOutcome]
+      properties:
+        copyOutcome: { type: string, enum: [inRepair, withdrawn] }
+        chargeAmount: { type: string, pattern: '^[0-9]+\.[0-9]{2}$', description: Not above the copy's replacement price. }
+    Loan:
+      type: object
+      additionalProperties: false
+      required: [loanId, barcode, dueDate, renewalCount, state, unchecked]
+      properties:
+        loanId: { type: string, format: uuid }
+        barcode: { $ref: '#/components/schemas/Barcode' }
+        dueDate: { type: string, format: date }
+        renewalCount: { type: integer, minimum: 0, maximum: 2 }
+        state: { type: string, enum: [open, returned, presumedLost, lost] }
+        unchecked: { type: boolean }
+    PaymentStateCallback:
+      type: object
+      description: Unknown properties are tolerated and dropped unread, so the schema is not closed; see the operation.
+      additionalProperties: true
+      required: [chargeId, state, timestamp]
+      properties:
+        chargeId: { type: string, format: uuid, description: The only link between a charge and a patron; stays inside lending. }
+        state: { type: string, enum: [paid, cancelled] }
+        timestamp: { type: string, format: date-time }

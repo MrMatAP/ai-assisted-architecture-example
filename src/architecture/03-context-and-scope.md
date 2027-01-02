@@ -137,9 +137,11 @@ the city and must not learn what a resident reads. See
 [Crosscutting concepts](08-crosscutting-concepts.md#privacy-of-charges).
 
 `lending` calls the payment service over HTTPS with a JSON body, through the service's published REST API v3. The
-service's own OpenAPI document, `https://developer.city.example/payments/v3/openapi.json`, is the specification, and
-the city owns it. `lending` pins v3 and uses the charge id as the idempotency key, so a retried call raises no second
-charge (ADR-32, point 9).
+service's own OpenAPI document, `https://developer.city.example/payments/v3/openapi.json`, describes it, and the city
+owns it. The library wrote no contract of its own for this boundary: the model records the URL as the
+*realization* of the relationship, the place where the published contract lives. `lending` pins v3, read on
+2027-01-02, and uses the charge id as the idempotency key, so a retried call raises no second charge (ADR-32, point 9).
+The pinned version is recorded in the description of the relationship, never in the URL (ADR-79, point 10).
 
 `lending` also needs to know when a charge is settled, because a returned loan gives up its card number on the day its
 open charge is paid or cancelled, or 180 days after return at the latest. Two exchanges tell it:
@@ -151,12 +153,16 @@ open charge is paid or cancelled, or 180 days after return at the latest. Two ex
 
 The webhook is an HTTPS-only POST with a JSON body, signed with HMAC-SHA256 in the header `X-Payment-Signature` with a
 shared secret that Library operations rotates yearly. The payment service's published webhook description,
-`https://developer.city.example/payments/v3/webhooks.html`, is the specification, and the city owns it. `lending`
-receives the call at `/v1/webhooks/payment-state`. It is the payment service's standard integration, already used for
-parking and waste fees.
+`https://developer.city.example/payments/v3/webhooks.html`, describes the callback and is the realization of that
+relationship; the city owns it, and the version is again v3, read on 2027-01-02. `lending` receives the call at
+`/v1/webhooks/payment-state`, which its own API contract declares (see
+[Building block view](05-building-block-view.md#how-lending-talks-to-its-neighbours)). It is the payment service's
+standard integration, already used for parking and waste fees.
 The payment service retries a lost webhook for 72 hours; the reconciliation catches what is still missing after that,
-so that a lost notification cannot keep a card number on a loan. Neither exchange carries a card number. If the payment
-service sends one anyway, `lending` drops it before it is logged or stored. A city write-off arrives as a cancellation.
+so that a lost notification cannot keep a card number on a loan. Neither exchange carries a card number. The receiving
+endpoint declares only the charge id, the amount or state, and the timestamp; any other field in a callback, a card
+number included, is dropped on receipt and never logged or stored (ADR-79, point 13). A city write-off arrives as a
+cancellation.
 
 Unpaid fees do not stop anyone from borrowing, so the payment service is never on the checkout path. While it is down,
 `lending` keeps the charges in its ordered outbox and delivers them once the service answers again; see
@@ -175,6 +181,10 @@ queued message holds a card number. What this means in practice is explained in
 contact and an escalation path for a broker outage are still to be recorded, and so is the library's access to the
 broker's queue depth; see [Risks and technical debt](11-risks-and-technical-debt.md#the-broker-belongs-to-the-city).
 
+The library's own contracts describe what the two exchanges carry. Each is an AsyncAPI document whose payload objects
+admit no field beyond those declared, and the broker must not log message bodies, because a card number is patron
+identity; see [Building block view](05-building-block-view.md#how-lending-talks-to-its-neighbours).
+
 ### City mail relay
 
 Reminders reach patrons as e-mails and letters, and the library sends neither itself. The city already runs a mail
@@ -183,7 +193,7 @@ to the city and is outside the library's control. The library runs no mail serve
 
 | **Exchange** | **When** | **What the Relay Receives** |
 | --- | --- | --- |
-| E-mail | As each reminder falls due | The recipient's address and a message with a due date and a number of items |
+| E-mail | As each reminder falls due | The recipient's address and message text with a due date and a number of items |
 | Letter batch | Once a day, with a cut-off at 06:00 | The recipients' names and postal addresses and one message each, with the same content |
 
 The 06:00 cut-off lets the 07:00 morning check see whether the batch went out. A message never names a title or author,
@@ -191,11 +201,19 @@ also not in a subject line or on an envelope, because e-mail travels in clear te
 home. The relay therefore sees addresses and names, but never what anyone reads.
 
 Because the relay sees addresses and names, the city is the processor, and the processing agreement is with the city. It
-must exist before `notifier` hands messages over. The relay keeps nothing beyond its own delivery logs, for at most 30
-days. `notifier` treats a delivery as failed when the relay reports a bounce or a rejection, or gives no accepted answer
-within 24 hours. How `notifier` then retries and what the desk does is described in
-[Building block view](05-building-block-view.md#notifier). The model names `docs/interfaces/city-mail-relay.md` as the
-specification of the exchange, over SMTP (Simple Mail Transfer Protocol); that document is not written yet.
+must exist before `notifier` hands messages over. The library requires that the relay keeps nothing beyond its own
+delivery logs, for at most 30 days. The city has not yet stated in any document the library holds whether the relay
+keeps messages or logs, or for how long, so that requirement is not a confirmed fact. `notifier` treats a delivery as
+failed when the relay reports a bounce or a rejection, or gives no accepted answer within 24 hours. How `notifier` then
+retries and what the desk does is described in [Building block view](05-building-block-view.md#notifier).
+
+The city has published no document for the relay, and none is known. The exchange is therefore described by a *Contract
+Proposal* in prose, `drafted/contracts/city-mail-relay/city-mail-relay.md`, which the owner of `notifier` writes because
+that owner alone knows what is sent. It says that the relay receives the recipient's address and the message text, and
+no title, author or other reading history. It also records the missing statement about retention as an open point, and
+Privacy does not approve the contract until the city gives that statement. The proposal stands until a URL to a
+published city document replaces it in the model (ADR-79, point 9). The model names SMTP (Simple Mail Transfer
+Protocol) as the protocol of the exchange.
 
 ### Librarians and patrons
 
@@ -263,8 +281,10 @@ How patrons are reminded is no longer open: ADR-9 sets it, see [Building block v
 > [Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md),
 > ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
-> and ADR-32,
-> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
+> ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md),
+> and ADR-79,
+> [Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4](../adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md).
 > The terms are defined in the [glossary](../../GLOSSARY.md).
 
 ## Related pages

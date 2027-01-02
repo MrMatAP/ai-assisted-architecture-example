@@ -13,6 +13,6 @@
   "description": "At send time notifier asks membership for the recipient of a card's reminder (the guardian of a child card, the responsible teacher of an institutional card), the channel, the address or postal address and the due-in-3-days opt-out flag. It holds the answer only in the outbound message until it is accepted.",
   "protocol": "HTTPS",
   "metadata": {
-    "specification": "docs/interfaces/membership-api.openapi.yaml"
+    "specification": "drafted/contracts/membership/membership-api.openapi.yaml"
   }
 }
