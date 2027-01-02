@@ -128,9 +128,9 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 - **R-27** The webhook endpoint takes about 250 webhooks a day and peaks of 5 per second at 99.5% availability during opening hours, relying on the payment service's 72-hour retries outside them; the reconciliation checks up to 5,000 open charges within 10 minutes, between the overdue run and the erasure run.
   - *Success:* a load test at twice these figures holds.
   - *From:* ADR-29
-- **R-28** The boundaries of `lending` follow the specifications named in ADR-32: OpenAPI documents under `docs/interfaces/` with the major version in the path, owned by the providing component, and the loan events on the topic exchange `loan-events` over AMQP 0-9-1 with TLS; delivery is at-least-once, in order per loan by routing on loan id, consumers are idempotent on (loan id, event kind, due date), and a message is dead-lettered after 5 failed attempts.
+- **R-28** The boundaries of `lending` follow the specifications named in ADR-32, as ADR-79 amends them: the contracts are Contract Proposals under `drafted/contracts/<provider-id>/` with the major version inside each document, owned by the providing component (`lending` provides `lending-api` and `loan-events`, and consumes the proposals of `membership` and `catalogue`; the city payment service's published contracts are its realizations), and the loan events on the topic exchange `loan-events` over AMQP 0-9-1 with TLS; delivery is at-least-once, in order per loan by routing on loan id, consumers are idempotent on (loan id, event kind, due date), and a message is dead-lettered after 5 failed attempts.
   - *Success:* each provider's build runs a contract test that validates its specification and its example messages, and a duplicate or retried message changes nothing in a test.
-  - *From:* ADR-32
+  - *From:* ADR-32, ADR-79
   - *Satisfies:* return-book/R-4
 - **R-29** A loan event carries the card number, loan id, event kind and due date and never the patron's name, contact details or title; a message not consumed or replayed is deleted from the broker after 7 days and the broker is not backed up.
   - *Success:* the contract test fails any example message or schema with a field outside that list, a test message left in a dead-letter queue is gone on day 8, and a replay never restores a message that the nightly erasure of ADR-6 has already anonymised.
@@ -216,4 +216,4 @@ Source: [drafted/specs/components/lending.md](../../../drafted/specs/components/
 
 ---
 
-*Architecture v1.1.53. Generated from the sources; do not edit.*
+*Architecture v1.1.54. Generated from the sources; do not edit.*
