@@ -525,4 +525,4 @@ from ADR-6, points 22 to 26. The morning check is Library operations' check at 0
 
 ---
 
-*Architecture v1.1.40. Generated from the sources; do not edit.*
+*Architecture v1.1.41. Generated from the sources; do not edit.*
