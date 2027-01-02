@@ -150,4 +150,4 @@ Source: [drafted/specs/components/membership.md](../../../drafted/specs/componen
 
 ---
 
-*Architecture v1.1.47. Generated from the sources; do not edit.*
+*Architecture v1.1.48. Generated from the sources; do not edit.*
