@@ -437,13 +437,15 @@ one is and who owns it. ADR-79 sets these rules for them:
 - **The contracts say why.** They state that a card number is patron identity and that, with the loan id and the due
   date, it is loan history. The broker must therefore not log message bodies.
 - **The payment boundary is narrow.** The library's charge wrapper and its receiving endpoint `/v1/webhooks/payment-state`
-  declare only the charge id, the amount or state, and a timestamp. Any other field in a callback is dropped on receipt
-  and never logged. Neither the request nor the response to the city carries a card number. The charge id is the only
+  declare only the charge id, the amount or state, and a timestamp. Any other field in a callback is dropped unread on
+  receipt and never logged, and the callback is still accepted with 204, not rejected. Neither the request nor the response to the city carries a card number. The charge id is the only
   link between a charge and a patron and stays inside `lending`.
 - **Contracts and examples are public.** No real card number, patron name, e-mail address, host name, secret or HMAC
   key appears in any of them. The HMAC secret is named as a configuration item without a value or an example value.
   Example card numbers are synthetic and carry a reserved prefix that the card-number issuer can never hand out, and
-  each contract names that prefix.
+  each contract names that prefix. The prefix is `XX`, and `membership`, which issues card numbers, never issues a
+  number that starts with `XX`. The schema pattern of a card number would accept such a number, so the rule lies with
+  the issuer; the next decision that touches `membership` carries it as a requirement with a test.
 
 The contract tests prove the rules. For the events, the test fails when a payload carries a fifth field and when an
 example carries a field its schema does not declare. For the payment boundary, the test sends a callback with an extra

@@ -10,7 +10,8 @@ info:
     Privacy: a library card number is patron identity. It travels in the request body, never in a path or query
     string. The contact is given only at send time, is held by the caller only until the message is accepted, and
     is never logged; logs hold no name, contact, title or body. Every example card number is synthetic and starts
-    with `XX`, a prefix the card-number issuer never hands out. No real card number, name, e-mail address, host name,
+    with `XX`, a prefix the card-number issuer never hands out. Requirement on membership, which issues card
+    numbers: it never issues a number that starts with `XX`, so a synthetic number can never be a real card. No real card number, name, e-mail address, host name,
     secret or key appears in this document.
 servers:
   - url: /v1

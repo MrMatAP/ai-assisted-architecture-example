@@ -303,8 +303,9 @@ The rules that keep patron data out of these contracts are in
 
 Loan events go on one topic exchange, `loan-events`, of the city's managed broker. `membership` and `notifier` each
 have their own durable queue, bound to the event kinds that component consumes, so a slow consumer never holds back the
-other. Delivery is at-least-once, and order per loan is kept by routing on the loan id to a single active consumer.
-Consumers are idempotent on loan id, event kind and due date, so duplicates and retries, which are normal, change
+other. Lending publishes with the routing key `loan.<eventKind>`; `membership` binds the kinds `overdueDay14`,
+`returned` and `lost`, and `notifier` the four reminders. Delivery is at-least-once, and order per loan is kept per
+queue, because lending publishes the events of a loan in order and each queue has a single active consumer. Consumers are idempotent on loan id, event kind and due date, so duplicates and retries, which are normal, change
 nothing. A message is dead-lettered after 5 failed attempts. `catalogue` reports a lost copy as an event on the
 exchange `copy-events` of the same broker; the event carries the copy and no patron data.
 

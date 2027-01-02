@@ -26,10 +26,20 @@ servers:
 channels:
   loan-events:
     description: |
-      Topic exchange `loan-events`. `membership` and `notifier` each bind their own durable queue to the event kinds
-      they consume, so one slow consumer never holds the other back. Routing on loan id to a single active consumer
-      keeps the order per loan. Delivery is at-least-once; consumers are idempotent on (loan id, event kind, due
-      date); a message is dead-lettered after 5 failed attempts. Each message carries a W3C `traceparent` header.
+      Topic exchange `loan-events`. Lending publishes each message with the routing key `loan.<eventKind>`, for
+      example `loan.overdueDay14`. `membership` and `notifier` each bind their own durable queue, so one slow consumer
+      never holds the other back:
+
+      | Queue | Owner | Bound to routing keys |
+      |---|---|---|
+      | `membership.loan-events` | membership | `loan.overdueDay14`, `loan.returned`, `loan.lost` |
+      | `notifier.loan-events` | notifier | `loan.dueIn3Days`, `loan.overdueDay1`, `loan.overdueDay7`, `loan.overdueDay14` |
+
+      `overdueDay14` reaches both queues; `returned` and `lost` reach only membership. Each queue has a single active
+      consumer. Lending publishes the events of one loan in order from its ordered outbox over one channel, so the
+      order per loan holds per queue; nothing is ordered between the two queues. Delivery is at-least-once;
+      consumers are idempotent on (loan id, event kind, due date); a message is dead-lettered after 5 failed attempts.
+      Each message carries a W3C `traceparent` header.
     bindings:
       amqp:
         is: routingKey

@@ -24,9 +24,12 @@ channels:
   copy-events:
     description: |
       Exchange `copy-events`. Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so
-      that lending can turn the loan lost or close it. Delivery is at-least-once and consumers are idempotent on
-      (copy barcode, new state, changed at). A message is dead-lettered after 5 failed attempts. Each message
-      carries a W3C `traceparent` header.
+      that lending can turn the loan lost or close it. Catalogue publishes each message with the routing key
+      `copy.<newState>`, for example `copy.lost`. Lending owns one durable queue, `lending.copy-events`, bound to
+      `copy.lost`, `copy.inRepair` and `copy.withdrawn`, with a single active consumer. Catalogue publishes the
+      changes of one copy in order, so the order per copy holds in that queue. Delivery is at-least-once and
+      consumers are idempotent on (copy barcode, new state, changed at). A message is dead-lettered after 5 failed
+      attempts. Each message carries a W3C `traceparent` header.
     bindings:
       amqp:
         is: routingKey

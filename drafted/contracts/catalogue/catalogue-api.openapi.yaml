@@ -36,14 +36,22 @@ paths:
     put:
       operationId: setCopyState
       summary: |
-        Set a copy's state. Only lending sets onLoan and inTransit and returns a copy from onLoan to onShelf; any
-        other target from the wrong kind of writer is refused. Idempotent: the same target again changes nothing.
+        Set a copy's state. Idempotent: the same target again changes nothing. Allowed writer and target pairs:
+
+        - Lending on its own (no `X-Staff-Account`): `onLoan`, `inTransit`, and `onShelf` from `onLoan` or `inTransit`.
+        - Lending relaying a librarian's desk decision (`X-Staff-Account` present, ADR-4 point 17 and the lending
+          operation `recordDamage`): `inRepair` or `withdrawn`. The librarian is the writer and lending the carrier.
+        - No call through this operation sets `lost`. A librarian marks a copy lost in catalogue itself, which
+          publishes a copy event to lending.
+
+        Any other target, or `inRepair` or `withdrawn` without `X-Staff-Account`, is answered with 403. A transition
+        out of `withdrawn` is 409.
       parameters:
         - { $ref: '#/components/parameters/Barcode' }
         - name: X-Staff-Account
           in: header
           required: false
-          description: The staff account when the change happens at the desk; absent for kiosks.
+          description: The staff account when the change happens at the desk; absent for kiosks. Required for inRepair and withdrawn.
           schema: { type: string }
       requestBody:
         required: true
@@ -74,7 +82,7 @@ components:
       name: barcode
       in: path
       required: true
-      schema: { type: string }
+      schema: { type: string, pattern: '^B-[0-9]{7}$' }
   responses:
     Unauthorized:
       description: No or invalid credentials.
@@ -83,7 +91,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: unauthorized, message: Credentials missing or invalid. }
     Forbidden:
-      description: This kind of writer may not set that state.
+      description: This writer may not set that state (lost, or inRepair or withdrawn without X-Staff-Account).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -128,7 +136,7 @@ components:
       additionalProperties: false
       required: [barcode, state, homeBranch, replacementPrice]
       properties:
-        barcode: { type: string }
+        barcode: { type: string, pattern: '^B-[0-9]{7}$' }
         state: { $ref: '#/components/schemas/CopyState' }
         homeBranch: { type: string }
         replacementPrice: { type: string, pattern: '^[0-9]+\.[0-9]{2}$', description: Read by lending when it raises a replacement or damage charge. }
