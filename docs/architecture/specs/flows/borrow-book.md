@@ -68,4 +68,4 @@ Source: [docs/specs/flows/borrow-book.md](../../../specs/flows/borrow-book.md) Â
 
 ---
 
-*Architecture v1.1.41. Generated from the sources; do not edit.*
+*Architecture v1.1.42. Generated from the sources; do not edit.*
