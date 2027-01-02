@@ -21,4 +21,4 @@ permissions:
 
 jobs:
   aia:
-    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-main.yml@d4365a50de17d000a17bd0daf49befd6995c6845 # v0.1.129
+    uses: MrMatAP/ai-assisted-architecture/.github/workflows/aia-main.yml@c80746662492152820dafe64aa2cbf6b1112509d # v0.1.131
