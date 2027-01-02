@@ -101,4 +101,4 @@ Source: [drafted/specs/components/catalogue.md](../../../drafted/specs/component
 
 ---
 
-*Architecture v1.1.52. Generated from the sources; do not edit.*
+*Architecture v1.1.53. Generated from the sources; do not edit.*
