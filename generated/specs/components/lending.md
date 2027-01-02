@@ -216,4 +216,4 @@ Source: [drafted/specs/components/lending.md](../../../drafted/specs/components/
 
 ---
 
-*Architecture v1.1.54. Generated from the sources; do not edit.*
+*Architecture v1.1.55. Generated from the sources; do not edit.*
