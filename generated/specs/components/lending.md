@@ -167,10 +167,10 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 | Relationship | From | To | Protocol |
 |---|---|---|---|
 | Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge. | Catalogue | Lending | AMQP |
-| The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. | City payment service | Lending | HTTPS |
+| The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. We build against the city's published version v3, read on 2027-01-02. | City payment service | Lending | HTTPS |
 | Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue. | Lending | Membership | AMQP |
 | Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number, barcode or title. | Lending | Notifier | AMQP |
-| Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. | Lending | City payment service | HTTPS |
+| Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. We build against the city's published version v3, read on 2027-01-02. | Lending | City payment service | HTTPS |
 | Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox. | Lending | Catalogue | HTTPS |
 | Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again. | Lending | Membership | HTTPS |
 | At the desk, the librarian checks out, renews and returns copies, lends unchecked loans while membership is down, records damage and works the desk worklist of presumed-lost and re-checked loans. | Librarian | Lending |  |
@@ -181,13 +181,13 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-catalogue | *Not yet provided* |
-| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
-| [lending-api.openapi.yaml](../../../docs/interfaces/lending-api.openapi.yaml) | *Unknown: not a Contract Proposal* | patron-portal-uses-lending | *Not yet provided* |
-| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
-| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-membership | *Not yet provided* |
-| [openapi.json](../../../https:/developer.city.example/payments/v3/openapi.json) | *Unknown: not a Contract Proposal* | lending-raises-charges-in-city-payment-service | *Not yet provided* |
-| [webhooks.html](../../../https:/developer.city.example/payments/v3/webhooks.html) | *Unknown: not a Contract Proposal* | city-payment-service-reports-charge-state-to-lending | *Not yet provided* |
+| [catalogue-api.openapi.yaml](../../../drafted/contracts/catalogue/catalogue-api.openapi.yaml) | Catalogue | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../../drafted/contracts/catalogue/copy-events.asyncapi.yaml) | Catalogue | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [lending-api.openapi.yaml](../../../drafted/contracts/lending/lending-api.openapi.yaml) | Lending | patron-portal-uses-lending | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../drafted/contracts/lending/loan-events.asyncapi.yaml) | Lending | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../drafted/contracts/membership/membership-api.openapi.yaml) | Membership | lending-uses-membership | *Not yet provided* |
+| *Published by the provider* | City payment service | lending-raises-charges-in-city-payment-service | [https://developer.city.example/payments/v3/openapi.json](https://developer.city.example/payments/v3/openapi.json) |
+| *Published by the provider* | City payment service | city-payment-service-reports-charge-state-to-lending | [https://developer.city.example/payments/v3/webhooks.html](https://developer.city.example/payments/v3/webhooks.html) |
 
 ## Controls and disciplines
 
@@ -201,6 +201,7 @@ Owns loans and is the single source of truth for who has which copy. Checks out,
 - [ADR-9](../../../drafted/adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
 - [ADR-29](../../../drafted/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md): Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days
 - [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-79](../../../drafted/adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md): Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4
 
 ## Owners
 
@@ -215,4 +216,4 @@ Source: [drafted/specs/components/lending.md](../../../drafted/specs/components/
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*

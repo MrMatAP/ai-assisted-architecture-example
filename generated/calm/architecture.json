@@ -97,7 +97,8 @@
     "drafted/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md",
     "drafted/adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md",
     "drafted/adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md",
-    "drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md"
+    "drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md",
+    "drafted/adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md"
   ],
   "relationships": [
     {
@@ -129,7 +130,7 @@
       "description": "Catalogue tells lending when a librarian marks a copy lost, in repair or withdrawn, so that lending turns its loan lost or closes it and raises the charge.",
       "protocol": "AMQP",
       "metadata": {
-        "specification": "docs/interfaces/copy-events.asyncapi.yaml"
+        "specification": "drafted/contracts/catalogue/copy-events.asyncapi.yaml"
       }
     },
     {
@@ -144,10 +145,10 @@
           }
         }
       },
-      "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan.",
+      "description": "The payment service tells lending through a signed webhook when a charge is paid or cancelled, carrying only charge id and state and no card number, so that lending can erase the card number from the returned loan. We build against the city's published version v3, read on 2027-01-02.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "https://developer.city.example/payments/v3/webhooks.html"
+        "realization": "https://developer.city.example/payments/v3/webhooks.html"
       }
     },
     {
@@ -165,7 +166,7 @@
       "description": "Lending publishes the overdue day-14, returned and lost events in order per loan; membership consumes them to suspend a card and to lift the suspension once no loan is more than 14 days overdue.",
       "protocol": "AMQP",
       "metadata": {
-        "specification": "docs/interfaces/loan-events.asyncapi.yaml"
+        "specification": "drafted/contracts/lending/loan-events.asyncapi.yaml"
       }
     },
     {
@@ -183,7 +184,7 @@
       "description": "Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number, barcode or title.",
       "protocol": "AMQP",
       "metadata": {
-        "specification": "docs/interfaces/loan-events.asyncapi.yaml"
+        "specification": "drafted/contracts/lending/loan-events.asyncapi.yaml"
       }
     },
     {
@@ -198,10 +199,10 @@
           }
         }
       },
-      "description": "Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed.",
+      "description": "Lending raises and cancels late, replacement and damage charges carrying only charge id and amount, and never a card number, name or title. Every night lending also asks for the state of each open charge on a returned loan, by charge id, to catch what the webhook missed. We build against the city's published version v3, read on 2027-01-02.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "https://developer.city.example/payments/v3/openapi.json"
+        "realization": "https://developer.city.example/payments/v3/openapi.json"
       }
     },
     {
@@ -219,7 +220,7 @@
       "description": "Lending looks up a copy by barcode at checkout, reads its replacement price for a charge, and has catalogue set the copy on loan, in transit or on shelf, through its ordered outbox.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "docs/interfaces/catalogue-api.openapi.yaml"
+        "specification": "drafted/contracts/catalogue/catalogue-api.openapi.yaml"
       }
     },
     {
@@ -237,7 +238,7 @@
       "description": "Lending asks membership whether a card may borrow now at every checkout and renewal, and re-checks unchecked loans once membership answers again.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "docs/interfaces/membership-api.openapi.yaml"
+        "specification": "drafted/contracts/membership/membership-api.openapi.yaml"
       }
     },
     {
@@ -317,10 +318,10 @@
           }
         }
       },
-      "description": "Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days.",
+      "description": "Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The library requires that the relay keeps nothing beyond its own delivery logs, for at most 30 days; the city has not confirmed it.",
       "protocol": "SMTP",
       "metadata": {
-        "specification": "docs/interfaces/city-mail-relay.md"
+        "specification": "drafted/contracts/city-mail-relay/city-mail-relay.md"
       }
     },
     {
@@ -338,7 +339,7 @@
       "description": "At send time notifier asks membership for the recipient of a card's reminder (the guardian of a child card, the responsible teacher of an institutional card), the channel, the address or postal address and the due-in-3-days opt-out flag. It holds the answer only in the outbound message until it is accepted.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "docs/interfaces/membership-api.openapi.yaml"
+        "specification": "drafted/contracts/membership/membership-api.openapi.yaml"
       }
     },
     {
@@ -395,7 +396,7 @@
       "description": "The portal shows a signed-in patron's open loans and renews them through the same lending operation as the desk and kiosks, also for a guardian-linked account; it never checks out.",
       "protocol": "HTTPS",
       "metadata": {
-        "specification": "docs/interfaces/lending-api.openapi.yaml"
+        "specification": "drafted/contracts/lending/lending-api.openapi.yaml"
       }
     },
     {

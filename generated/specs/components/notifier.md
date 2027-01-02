@@ -59,16 +59,16 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 | Relationship | From | To | Protocol |
 |---|---|---|---|
 | Lending publishes the due-in-3-days and overdue day 1, 7 and 14 events, each keyed by loan id, event kind and due date and carrying only those and the card number, and the notifier delivers them as reminders with no card number, barcode or title. | Lending | Notifier | AMQP |
-| Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The relay keeps nothing beyond its own delivery logs, for at most 30 days. | Notifier | City mail relay | SMTP |
+| Notifier hands e-mails to the relay as they fall due and one letter batch a day with a cut-off at 06:00. A message carries a due date and a number of items, never a title or author, also not in a subject line or on an envelope. The library requires that the relay keeps nothing beyond its own delivery logs, for at most 30 days; the city has not confirmed it. | Notifier | City mail relay | SMTP |
 | At send time notifier asks membership for the recipient of a card's reminder (the guardian of a child card, the responsible teacher of an institutional card), the channel, the address or postal address and the due-in-3-days opt-out flag. It holds the answer only in the outbound message until it is accepted. | Notifier | Membership | HTTPS |
 
 ## Contracts
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [city-mail-relay.md](../../../docs/interfaces/city-mail-relay.md) | *Unknown: not a Contract Proposal* | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
-| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-notifier | *Not yet provided* |
-| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | notifier-uses-membership | *Not yet provided* |
+| [city-mail-relay.md](../../../drafted/contracts/city-mail-relay/city-mail-relay.md) | City mail relay | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../drafted/contracts/lending/loan-events.asyncapi.yaml) | Lending | lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../drafted/contracts/membership/membership-api.openapi.yaml) | Membership | notifier-uses-membership | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -79,6 +79,7 @@ Delivers reminders to patrons from the loan events lending publishes, by e-mail 
 - [ADR-4](../../../drafted/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 - [ADR-9](../../../drafted/adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
 - [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-79](../../../drafted/adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md): Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4
 
 ## Owners
 
@@ -93,4 +94,4 @@ Source: [drafted/specs/components/notifier.md](../../../drafted/specs/components
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*

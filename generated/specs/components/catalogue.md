@@ -73,8 +73,8 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [catalogue-api.openapi.yaml](../../../docs/interfaces/catalogue-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-catalogue | *Not yet provided* |
-| [copy-events.asyncapi.yaml](../../../docs/interfaces/copy-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [catalogue-api.openapi.yaml](../../../drafted/contracts/catalogue/catalogue-api.openapi.yaml) | Catalogue | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../../drafted/contracts/catalogue/copy-events.asyncapi.yaml) | Catalogue | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -86,6 +86,7 @@ Owns titles, copies, copy states and each copy's replacement price and is their 
 - [ADR-5](../../../drafted/adr/0005-the-catalogue-owns-titles-copies-and-their-states.md): The catalogue owns titles, copies and their states
 - [ADR-6](../../../drafted/adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md): Patron data is kept for fixed periods and erased nightly
 - [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-79](../../../drafted/adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md): Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4
 
 ## Owners
 
@@ -100,4 +101,4 @@ Source: [drafted/specs/components/catalogue.md](../../../drafted/specs/component
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*

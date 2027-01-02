@@ -6,9 +6,9 @@
 
 This section is for architects, Library operations and the privacy expert. It names the known risks, what keeps each in
 check, who acts when it happens, and what is still open. Open deferrals, when there are any, are generated from
-`docs/deferrals.yml`. The risks since ADR-32 are the city's message broker, the interface documents not yet written and
-how a charge is explained and billed. ADR-9 adds the erasure of delivery records before a late dispute and the city
-mail relay.
+`docs/deferrals.yml`. The risks since ADR-32 are the city's message broker and how a charge is explained and billed.
+ADR-9 adds the erasure of delivery records before a late dispute and the city mail relay, and ADR-79 adds that the
+city has not stated what the relay keeps.
 
 ## Risks
 
@@ -208,12 +208,6 @@ library's control. The two alerts above read those figures, so they depend on th
 
 A message that waits longer than 7 days, for example over a long holiday closure, is gone and cannot be replayed.
 
-### The interface documents are not written yet
-
-The model names the OpenAPI and AsyncAPI documents under `docs/interfaces/`, and the engineers' contract tests rest on
-them. The documents themselves do not exist yet, so for now the relationships name a specification that nobody can
-open. They must be written before engineers can build and test against them.
-
 ### Copies can stay in transit
 
 A copy returned at a branch other than its home branch stays *in transit* until a librarian scans it on arrival at its
@@ -256,11 +250,18 @@ What keeps it in check (ADR-9, points 17 to 19 and 26):
   entry
 - An alert reaches Library operations when messages are older than 6 hours undelivered or bounces exceed 5% of a night,
   and the Head of library operations hears of an outage longer than a day
-- The processing agreement with the city is required before hand-off, and the relay keeps nothing beyond its own
-  delivery logs, for at most 30 days
+- The processing agreement with the city is required before hand-off, and the library requires that the relay keeps
+  nothing beyond its own delivery logs, for at most 30 days
 
-**Open:** the source states no city contact for a relay outage, and the specification of the exchange,
-`docs/interfaces/city-mail-relay.md`, is not written yet.
+**Open:** the source states no city contact for a relay outage.
+
+**Open:** the city has not stated whether the relay keeps messages or logs, or for how long. The 30 days above are what
+the library requires, not what the city has said. The exchange is described only by a prose Contract Proposal,
+`drafted/contracts/city-mail-relay/city-mail-relay.md`, because no published city document is known, and that proposal
+records this as an open point. Nothing is assumed about what the relay keeps, and Privacy does not approve the contract
+until the city states it (ADR-79, point 9). The owner of `notifier` asks the city for a written statement and records
+the answer in the proposal. Until then, addresses and names may sit at the relay for longer than the library requires,
+and the library cannot tell. A URL to a city document replaces the proposal once the city publishes one.
 
 ### What is still open about loans
 
@@ -285,7 +286,9 @@ None recorded.
 > [ADR-29: Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md)
 > explains how `lending` learns of payments and why charges on anonymised loans cannot be explained by the library.
 > [ADR-32: Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md)
-> explains the interfaces, the broker and the 7-day window. The
+> explains the interfaces, the broker and the 7-day window.
+> [ADR-79: Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4](../adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md)
+> explains where the contracts live and why the mail relay contract awaits the city's statement. The
 > Consequences of
 > [ADR-5](../adr/0005-the-catalogue-owns-titles-copies-and-their-states.md) are the source of the risks about copies
 > and the union catalogue, and those of
@@ -314,4 +317,4 @@ None recorded.
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*
