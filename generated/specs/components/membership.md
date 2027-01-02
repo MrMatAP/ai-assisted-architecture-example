@@ -121,8 +121,8 @@ link.
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [loan-events.asyncapi.yaml](../../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-membership | *Not yet provided* |
-| [membership-api.openapi.yaml](../../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../../drafted/contracts/lending/loan-events.asyncapi.yaml) | Lending | lending-publishes-loan-events-to-membership | *Not yet provided* |
+| [membership-api.openapi.yaml](../../../drafted/contracts/membership/membership-api.openapi.yaml) | Membership | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
 
 ## Controls and disciplines
 
@@ -136,6 +136,7 @@ link.
 - [ADR-7](../../../drafted/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
 - [ADR-9](../../../drafted/adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md): Reminders reveal no reading history and their delivery records are erased on fixed periods
 - [ADR-32](../../../drafted/adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md): Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker
+- [ADR-79](../../../drafted/adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md): Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4
 
 ## Owners
 
@@ -150,4 +151,4 @@ Source: [drafted/specs/components/membership.md](../../../drafted/specs/componen
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*

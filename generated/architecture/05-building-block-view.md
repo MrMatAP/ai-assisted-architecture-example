@@ -238,8 +238,8 @@ What a renewal does while `membership` is unreachable is not decided; ADR-4 cove
 
 ### How lending learns that a charge is settled
 
-`lending` exposes a webhook endpoint for the city payment service, `/v1/webhooks/payment-state`, documented in its API
-specification. A webhook carries a charge id, a state and a timestamp, nothing else, and `lending` checks its signature
+`lending` exposes a webhook endpoint for the city payment service, `/v1/webhooks/payment-state`, declared in its API
+contract. A webhook carries a charge id, a state and a timestamp, nothing else, and `lending` checks its signature
 before it looks at anything. A webhook that fails the check, or whose timestamp is too old, is refused (a bad signature
 with 401) and counted. One for an unknown or anonymised loan is acknowledged, logged and otherwise ignored. A retry or a duplicate
 changes nothing, because the endpoint is idempotent on charge id and state.
@@ -260,29 +260,54 @@ the city, which the payment service reports as cancelled. A partial payment leav
 Every boundary of `lending` names a protocol and a specification, so an engineer can build and test one side without
 asking the team on the other (ADR-32).
 
-| **Boundary** | **Protocol** | **Specification, owned by** |
+| **Boundary** | **Protocol** | **Contract, owned by** |
 | --- | --- | --- |
-| `lending` asks `membership` | HTTPS, JSON body | `docs/interfaces/membership-api.openapi.yaml`, `membership` |
-| `lending` asks `catalogue`, and sets copy states | HTTPS, JSON body; copy-state changes from the outbox are idempotent PUTs | `docs/interfaces/catalogue-api.openapi.yaml`, `catalogue` |
-| `patron-portal`, desk and kiosks use `lending` | HTTPS, JSON body | `docs/interfaces/lending-api.openapi.yaml`, `lending` |
-| Loan events to `membership` and `notifier` | AMQP 0-9-1 with TLS, exchange `loan-events` | `docs/interfaces/loan-events.asyncapi.yaml`, `lending` |
-| `catalogue` reports lost copies to `lending` | AMQP 0-9-1 with TLS, exchange `copy-events` | `docs/interfaces/copy-events.asyncapi.yaml`, `catalogue` |
-| `lending` raises charges | HTTPS, JSON body, payment service REST API v3 | The payment service's OpenAPI document, the city |
-| The payment service reports a charge state | HTTPS POST, signed in `X-Payment-Signature` | The payment service's webhook description, the city |
+| `lending` asks `membership` | HTTPS, JSON body | `drafted/contracts/membership/membership-api.openapi.yaml`, `membership` |
+| `lending` asks `catalogue`, and sets copy states | HTTPS, JSON body; copy-state changes from the outbox are idempotent PUTs | `drafted/contracts/catalogue/catalogue-api.openapi.yaml`, `catalogue` |
+| `patron-portal`, desk and kiosks use `lending` | HTTPS, JSON body | `drafted/contracts/lending/lending-api.openapi.yaml`, `lending` |
+| Loan events to `membership` and `notifier` | AMQP 0-9-1 with TLS, exchange `loan-events` | `drafted/contracts/lending/loan-events.asyncapi.yaml`, `lending` |
+| `catalogue` reports lost copies to `lending` | AMQP 0-9-1 with TLS, exchange `copy-events` | `drafted/contracts/catalogue/copy-events.asyncapi.yaml`, `catalogue` |
+| `lending` raises charges | HTTPS, JSON body, payment service REST API v3 | The payment service's OpenAPI document, the city (v3, read on 2027-01-02) |
+| The payment service reports a charge state | HTTPS POST, signed in `X-Payment-Signature` | The payment service's webhook description, the city (v3, read on 2027-01-02) |
 
-The OpenAPI and AsyncAPI documents are named in the model but are not written yet. The two boundaries of `notifier`
-are not boundaries of `lending` and are described in [Notifier](#notifier).
+The two boundaries of `notifier` are not boundaries of `lending` and are described in [Notifier](#notifier).
 
-OpenAPI documents live in this repository under `docs/interfaces/`, because the service repositories do not exist yet
-and the reference must resolve from the architecture. The providing component owns each, with the major version in the
-path (`/v1/`). A breaking change becomes a new major version that runs side by side with the old one until every
-consumer has moved. The desk and the kiosks use the same API as the portal, so there is one contract to test. Each
-provider's build runs a contract test that validates its specification and its example messages.
+A contract that the library writes for its own boundary is a *Contract Proposal*: a document in this repository, under
+`drafted/contracts/<provider-id>/`, that states what the providing component offers and what its consumers may rely on.
+ADR-79 placed these documents there and amended ADR-32 in this one respect; the other decisions of ADR-32 stand.
+
+The providing component owns each proposal, and its owner drafts it. `lending` provides two of the five proposals,
+`membership` one and `catalogue` two. The desk and the kiosks use the same API as the portal, so there is one contract
+to test.
+
+The major version is kept inside each document rather than in a file name. A breaking change becomes a new major version
+that runs side by side with the old one until every consumer has moved.
+
+Each provider's build runs a *contract test*: a test that validates the provider's specification and its example
+messages against the rules of the contract. The proposals go no further than a client, a stub and a contract test need.
+Every operation or channel has its request and response or message schema, its declared error responses (status codes
+and error body) per operation, and one example message.
+
+An engineer may depart from a proposal when building against it, with no challenge and no change to the proposal. Only
+a change of protocol, of the contract's owner or of the relationship is a challenge (ADR-76).
+
+Two boundaries have no proposal of the library's own:
+
+- **The city payment service.** The city publishes the contract, which the model records as a *realization*: the URL of
+  a contract published outside the repository. The model points to the city's URLs and pins v3, read on 2027-01-02. The
+  library only writes what it declares itself: the charge wrapper and the receiving endpoint
+  `/v1/webhooks/payment-state`, which belongs to the `lending` API contract.
+- **The city mail relay.** No published document is known, so `notifier` records a prose proposal; see
+  [Sending through the city mail relay](#sending-through-the-city-mail-relay).
+
+The rules that keep patron data out of these contracts are in
+[Contracts are closed and public](08-crosscutting-concepts.md#contracts-are-closed-and-public).
 
 Loan events go on one topic exchange, `loan-events`, of the city's managed broker. `membership` and `notifier` each
 have their own durable queue, bound to the event kinds that component consumes, so a slow consumer never holds back the
-other. Delivery is at-least-once, and order per loan is kept by routing on the loan id to a single active consumer.
-Consumers are idempotent on loan id, event kind and due date, so duplicates and retries, which are normal, change
+other. Lending publishes with the routing key `loan.<eventKind>`; `membership` binds the kinds `overdueDay14`,
+`returned` and `lost`, and `notifier` the four reminders. Delivery is at-least-once, and order per loan is kept per
+queue, because lending publishes the events of a loan in order and each queue has a single active consumer. Consumers are idempotent on loan id, event kind and due date, so duplicates and retries, which are normal, change
 nothing. A message is dead-lettered after 5 failed attempts. `catalogue` reports a lost copy as an event on the
 exchange `copy-events` of the same broker; the event carries the copy and no patron data.
 
@@ -369,12 +394,15 @@ the card on the desk worklist with the outcome "address bounced" and no address 
 for a new address or switches the patron to letter. In week 6 the desk worklist reminds the desk of every open "address
 bounced" entry, so that a case is handled, or consciously left open, before the delivery record is erased.
 
-| **Boundary** | **Protocol** | **Specification** |
+| **Boundary** | **Protocol** | **Contract** |
 | --- | --- | --- |
-| `notifier` asks `membership` for the recipient and address | HTTPS | `docs/interfaces/membership-api.openapi.yaml` |
-| `notifier` hands messages to the city mail relay | SMTP | `docs/interfaces/city-mail-relay.md` |
+| `notifier` asks `membership` for the recipient and address | HTTPS | `drafted/contracts/membership/membership-api.openapi.yaml`, shared with `lending` |
+| `notifier` hands messages to the city mail relay | SMTP | `drafted/contracts/city-mail-relay/city-mail-relay.md`, a prose proposal |
 
-The second document is named in the model and is not written yet.
+The prose proposal states that the relay receives the recipient's address and the message text, and no title, author or
+other reading history. The city has not said whether the relay keeps messages or logs, or for how long. That is an open
+point in the proposal, nothing is assumed, and Privacy does not approve the contract until the city states it; see
+[The city mail relay is outside our control](11-risks-and-technical-debt.md#the-city-mail-relay-is-outside-our-control).
 
 ### When notifier is down
 
@@ -416,8 +444,10 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 > [Reminders reveal no reading history and their delivery records are erased on fixed periods](../adr/0009-reminders-reveal-no-reading-history-and-their-delivery-records-are-erased-on-fixed-periods.md),
 > ADR-29,
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
-> and ADR-32,
-> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md).
+> ADR-32,
+> [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md),
+> and ADR-79,
+> [Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4](../adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md).
 > The requirements are collected in the component specifications of
 > [`membership`](../specs/components/membership.md), [`patron-portal`](../specs/components/patron-portal.md),
 > [`catalogue`](../specs/components/catalogue.md), [`lending`](../specs/components/lending.md) and
@@ -449,17 +479,17 @@ What is kept of a closed card, a guardian link and a manual suspension is no lon
 
 | Contract | Provider | Relationships | Realization |
 |---|---|---|---|
-| [catalogue-api.openapi.yaml](../../docs/interfaces/catalogue-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-catalogue | *Not yet provided* |
-| [city-mail-relay.md](../../docs/interfaces/city-mail-relay.md) | *Unknown: not a Contract Proposal* | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
-| [copy-events.asyncapi.yaml](../../docs/interfaces/copy-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
-| [lending-api.openapi.yaml](../../docs/interfaces/lending-api.openapi.yaml) | *Unknown: not a Contract Proposal* | patron-portal-uses-lending | *Not yet provided* |
-| [loan-events.asyncapi.yaml](../../docs/interfaces/loan-events.asyncapi.yaml) | *Unknown: not a Contract Proposal* | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
-| [membership-api.openapi.yaml](../../docs/interfaces/membership-api.openapi.yaml) | *Unknown: not a Contract Proposal* | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
-| [openapi.json](../../https:/developer.city.example/payments/v3/openapi.json) | *Unknown: not a Contract Proposal* | lending-raises-charges-in-city-payment-service | *Not yet provided* |
-| [webhooks.html](../../https:/developer.city.example/payments/v3/webhooks.html) | *Unknown: not a Contract Proposal* | city-payment-service-reports-charge-state-to-lending | *Not yet provided* |
+| [catalogue-api.openapi.yaml](../../drafted/contracts/catalogue/catalogue-api.openapi.yaml) | Catalogue | lending-uses-catalogue | *Not yet provided* |
+| [copy-events.asyncapi.yaml](../../drafted/contracts/catalogue/copy-events.asyncapi.yaml) | Catalogue | catalogue-reports-lost-copies-to-lending | *Not yet provided* |
+| [city-mail-relay.md](../../drafted/contracts/city-mail-relay/city-mail-relay.md) | City mail relay | notifier-sends-messages-through-city-mail-relay | *Not yet provided* |
+| [lending-api.openapi.yaml](../../drafted/contracts/lending/lending-api.openapi.yaml) | Lending | patron-portal-uses-lending | *Not yet provided* |
+| [loan-events.asyncapi.yaml](../../drafted/contracts/lending/loan-events.asyncapi.yaml) | Lending | lending-publishes-loan-events-to-membership, lending-publishes-loan-events-to-notifier | *Not yet provided* |
+| [membership-api.openapi.yaml](../../drafted/contracts/membership/membership-api.openapi.yaml) | Membership | lending-uses-membership, notifier-uses-membership | *Not yet provided* |
+| *Published by the provider* | City payment service | lending-raises-charges-in-city-payment-service | [https://developer.city.example/payments/v3/openapi.json](https://developer.city.example/payments/v3/openapi.json) |
+| *Published by the provider* | City payment service | city-payment-service-reports-charge-state-to-lending | [https://developer.city.example/payments/v3/webhooks.html](https://developer.city.example/payments/v3/webhooks.html) |
 
 [← Solution Strategy](04-solution-strategy.md) · [Contents](../index.md) · [Runtime View →](06-runtime-view.md)
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*

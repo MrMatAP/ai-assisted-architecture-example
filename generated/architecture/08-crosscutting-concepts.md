@@ -11,7 +11,8 @@ they need, how long patron data is kept and how it is erased, and who may see a 
 the rules that apply wherever titles and copies appear, how `lending` keeps the other building blocks up to date
 through an ordered outbox, why its nightly overdue run can be repeated without harm, what the city payment service
 learns about a charge, and how `lending` learns that a charge is paid or cancelled. You also know which rules keep
-patron data out of the interfaces of `lending` and out of the city's message broker.
+patron data out of the interfaces of `lending` and out of the city's message broker, and how the contracts of these
+boundaries are kept closed and public.
 
 ## Privacy of eligibility data
 
@@ -381,6 +382,9 @@ checks are these:
 2. A failure is rejected and logged without the body.
 3. An event whose timestamp is older than 5 minutes is rejected.
 
+The endpoint declares only those three fields, and the contract test for it is described in
+[Contracts are closed and public](#contracts-are-closed-and-public).
+
 The shared secret behind the signature is rotated yearly by Library operations. ADR-32, point 20, makes the rotation
 a requirement: the old and the new secret are both accepted during an overlap, so that no webhook is lost during the
 change, and a rotation test shows it.
@@ -394,7 +398,10 @@ relationship it covers:
 
 - **Events carry four fields.** A loan event holds the card number, loan id, event kind and due date, and never the
   patron's name or contact details, nor the title. `notifier` asks `membership` for the contact at the moment it
-  sends and holds it only until the message is accepted. The contract test of each provider fails any example message or schema with a field outside the four.
+  sends and holds it only until the message is accepted. The *contract test* of each provider, a test in its build that checks its
+  specification and example messages against the rules of the contract, fails any example message or schema with a
+  field outside the four; see
+  [Contracts are closed and public](#contracts-are-closed-and-public).
 - **Payments carry no card number.** A charge holds the charge id and the amount, and the webhook payload holds a
   charge id, a state and a timestamp.
 - **The broker forgets after 7 days.** A message that nobody has consumed or replayed is deleted after 7 days, and the
@@ -417,6 +424,38 @@ expiry alert 30 days ahead.
 
 A message that waits longer than 7 days, for example over a long holiday closure, is gone and cannot be replayed.
 
+### Contracts are closed and public
+
+A rule that lives only in prose is easy to break by adding one helpful field. The boundary contracts therefore state the
+privacy rules in a form that a test can check. Each is a *Contract Proposal*: a document in this repository that states
+what the providing component offers and what its consumers may rely on. They live in `drafted/contracts/<provider-id>/`; see
+[How lending talks to its neighbours](05-building-block-view.md#how-lending-talks-to-its-neighbours) for where each
+one is and who owns it. ADR-79 sets these rules for them:
+
+- **Event payloads are closed.** In both AsyncAPI documents every payload object, nested ones included, declares
+  `additionalProperties: false`, and no field uses `anyOf`, `oneOf` or a free-form `object` or `string`. The
+  `loan-events` payload has exactly four required properties: card number, loan id, event kind (an enumeration) and
+  due date. The `copy-events` payload has the copy and nothing that identifies a patron.
+- **The contracts say why.** They state that a card number is patron identity and that, with the loan id and the due
+  date, it is loan history. The broker must therefore not log message bodies.
+- **The payment boundary is narrow.** The library's charge wrapper and its receiving endpoint `/v1/webhooks/payment-state`
+  declare only the charge id, the amount or state, and a timestamp. Any other field in a callback is dropped unread on
+  receipt and never logged, and the callback is still accepted with 204, not rejected. Neither the request nor the response to the city carries a card number. The charge id is the only
+  link between a charge and a patron and stays inside `lending`.
+- **Contracts and examples are public.** No real card number, patron name, e-mail address, host name, secret or HMAC
+  key appears in any of them. The HMAC secret is named as a configuration item without a value or an example value.
+  Example card numbers are synthetic and carry a reserved prefix that the card-number issuer can never hand out, and
+  each contract names that prefix. The prefix is `XX`, and `membership`, which issues card numbers, never issues a
+  number that starts with `XX`. The schema pattern of a card number would accept such a number, so the rule lies with
+  the issuer; the next decision that touches `membership` carries it as a requirement with a test.
+
+The contract tests prove the rules. For the events, the test fails when a payload carries a fifth field and when an
+example carries a field its schema does not declare. For the payment boundary, the test sends a callback with an extra
+field, a card number included, and shows that it is neither stored nor logged.
+
+Operability does not change. The signals, alerts and availability of these boundaries stay as ADR-32 settled them, and
+a contract stores nothing, so no retention period changes.
+
 > **Learn more**
 > The decisions behind these sections are ADR-3,
 > [Library cards of four kinds, owned by membership, decide who may borrow](../adr/0003-library-cards-of-four-kinds-owned-by-membership-decide-who-may-borrow.md),
@@ -430,7 +469,9 @@ A message that waits longer than 7 days, for example over a long holiday closure
 > [Lending learns of payments by webhook and nightly check, and a returned loan keeps its card number at most 180 days](../adr/0029-lending-learns-of-payments-by-webhook-and-nightly-check-and-a-returned-loan-keeps-its-card-number-at-most-180-days.md),
 > for the webhook, the reconciliation and the end of a charge's explainability; and ADR-32,
 > [Lending's boundaries name a protocol and a specification, and loan events keep patron data out of the broker](../adr/0032-lending-s-boundaries-name-a-protocol-and-a-specification-and-loan-events-keep-patron-data-out-of-the-broker.md),
-> for the interfaces, the broker and the privacy of events and logs. Each lists its rejected alternatives. The
+> for the interfaces, the broker and the privacy of events and logs; and ADR-79,
+> [Boundary contracts are Contract Proposals under drafted/contracts, amending ADR-32 decision 4](../adr/0079-boundary-contracts-are-contract-proposals-under-drafted-contracts-amending-adr-32-decision-4.md),
+> for the closed and public contracts. Each lists its rejected alternatives. The
 > 30-day retention comes from ADR-6,
 > [Patron data is kept for fixed periods and erased nightly](../adr/0006-patron-data-is-kept-for-fixed-periods-and-erased-nightly.md).
 > The exact terms are in the [glossary](../../GLOSSARY.md).
@@ -470,12 +511,15 @@ Each record is erased on a fixed period:
 | Bounced or failed, entry still open, institutional card | 90 days after the outcome |
 | Pending message of a card that closes | With the card, within 30 days |
 | Anonymous counts (sent, bounced, failed per channel and night; no event key and no card) | 13 months |
-| The relay's own delivery logs | At most 30 days |
+| The relay's own delivery logs | At most 30 days, as the library requires; the city has not confirmed it |
 | `notifier` application logs | 30 days (see [Retention periods](#retention-periods)) |
 
-The periods rest on evidence and on a disagreement. 30 days answers the disputes raised against the relay's own 30-day
-logs, and a handled case needs no evidence. A flat 30 days for every record was rejected, because a failed reminder is
-often reported after the relay's logs are gone. Of about 40 disputes last year, 5 came between 46 and 90 days, so the
+The periods rest on evidence and on a disagreement. The library requires the relay to keep its own delivery logs for at
+most 30 days, but the city has not confirmed this; see
+[The city mail relay is outside our control](11-risks-and-technical-debt.md#the-city-mail-relay-is-outside-our-control).
+30 days answers the disputes raised within that period, and a handled case needs no evidence. A flat 30 days for every
+record was rejected, because a failed reminder is often reported after the relay's logs are gone, if the relay keeps
+them that long. Of about 40 disputes last year, 5 came between 46 and 90 days, so the
 longer period goes where the delay is built in, such as schools after holidays, and not to every card. A cap of 45 days
 was rejected because 5 of the 40 disputes came later. Olu, for operations, wanted 90 days for every bounced or failed
 record with an open entry, because a shorter cap ends such cases in "we cannot tell". The lead architect settled on 60
@@ -500,8 +544,10 @@ runbook, so that the guard against duplicates survives the restore.
 ### Processors
 
 If a provider sends mail or print on the library's behalf, it is a processor that sees addresses and names. It needs a
-processing agreement before hand-off and keeps nothing beyond its own delivery logs, for at most 30 days. The provider
-is the city mail relay, so the city is the processor and the agreement is with the city; see
+processing agreement before hand-off. The library requires that it keeps nothing beyond its own delivery logs, for at
+most 30 days. The city has not confirmed what the relay keeps; see
+[The city mail relay is outside our control](11-risks-and-technical-debt.md#the-city-mail-relay-is-outside-our-control).
+The provider is the city mail relay, so the city is the processor and the agreement is with the city; see
 [City mail relay](03-context-and-scope.md#city-mail-relay). The one e-mail or letter of the move-out notice goes
 through `notifier` under the same rules, so that no second path for contact data exists.
 
@@ -666,4 +712,4 @@ audited.
 
 ---
 
-*Architecture v1.1.51. Generated from the sources; do not edit.*
+*Architecture v1.1.52. Generated from the sources; do not edit.*
