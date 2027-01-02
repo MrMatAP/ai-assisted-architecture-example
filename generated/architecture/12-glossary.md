@@ -1,7 +1,5 @@
 # 12. Glossary
 
-> **Not yet written.**
-
 <!-- Terms of Library lending, one per entry: **Term**: definition. -->
 
 **Adult card**: a resident or commuter card, the library cards held by patrons aged 16 or over in their own name. Only
@@ -70,4 +68,4 @@ local title), with author, title, edition and subjects. Patrons look for titles,
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*

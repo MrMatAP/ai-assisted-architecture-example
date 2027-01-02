@@ -6,4 +6,4 @@
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*

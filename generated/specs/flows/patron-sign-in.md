@@ -46,7 +46,7 @@ birth, and the card's e-mail address receives a notice of the new link.
 
 ## Decisions
 
-- [ADR-7](../../../adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
+- [ADR-7](../../../drafted/adr/0007-patrons-sign-in-with-their-city-identity-children-with-a-guardian-linked-pin-librarians-with-the-staff-directory.md): Patrons sign in with their city identity, children with a guardian-linked PIN, librarians with the staff directory
 
 ## Owners
 
@@ -57,8 +57,8 @@ birth, and the card's e-mail address receives a notice of the new link.
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
 
-Source: [docs/specs/flows/patron-sign-in.md](../../../specs/flows/patron-sign-in.md) · [Contents](../../index.md)
+Source: [drafted/specs/flows/patron-sign-in.md](../../../drafted/specs/flows/patron-sign-in.md) · [Contents](../../index.md)
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*

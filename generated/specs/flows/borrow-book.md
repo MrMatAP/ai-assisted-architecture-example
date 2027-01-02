@@ -53,7 +53,7 @@ A patron checks out a copy at a self-service kiosk, or a librarian at the desk; 
 
 ## Decisions
 
-- [ADR-4](../../../adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
+- [ADR-4](../../../drafted/adr/0004-lending-owns-loans-lent-for-21-days-and-returned-at-any-branch.md): Lending owns loans, lent for 21 days and returned at any branch
 
 ## Owners
 
@@ -64,8 +64,8 @@ A patron checks out a copy at a self-service kiosk, or a librarian at the desk; 
 | Head of operations | Head of library operations |
 | Hotline | +00 000 0000 |
 
-Source: [docs/specs/flows/borrow-book.md](../../../specs/flows/borrow-book.md) · [Contents](../../index.md)
+Source: [drafted/specs/flows/borrow-book.md](../../../drafted/specs/flows/borrow-book.md) · [Contents](../../index.md)
 
 ---
 
-*Architecture v1.1.42. Generated from the sources; do not edit.*
+*Architecture v1.1.43. Generated from the sources; do not edit.*
